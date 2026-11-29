@@ -2,6 +2,7 @@
 \label{sec:results}
 % Our goal is reinforcement learning of robot control policies directly on a particle simulation.
 In this section, we present quantitative comparisons between our framework and baseline methods in simulation, as well as real-world deployment on the Unitree G1 humanoid.
+\mayank{You can state this more as: "While MPM coupling should ideally increase the simulation fideltiy compared to approximate or simplified models, in our experiments, we want to evaluate the performance and usefulness of such models for robotics."}
 Specifically, we address the following key questions:
 \begin{itemize}
     \item \textbf{Q1:} Is MPM accurate compared to the discrete element method (DEM)?
@@ -10,12 +11,16 @@ Specifically, we address the following key questions:
     \item \textbf{Q4:} Does the pipeline transfer to hardware?
 \end{itemize}
 
+\mayank{TODO: Tease these as early results and add what questions you want to investigate thoroughly. So it is clear from the start.}
+
 % A. Experimental Setup
 \subsection{Experimental Setup}
+\mayank{Bring this up later when you start answering Q3-Q4.}
 \textbf{Simulation and Training Setup:}
-Our pipeline is built upon IsaacLab~\cite{mittal2025isaaclab}, with physics simulated at 200~Hz and policies operating at 50~Hz.
+Our pipeline is built upon IsaacLab~\cite{mittal2025isaaclab}. For the legged tasks, we simulate physics at 200~Hz and run the policies at 50~Hz.
 During training, we use both the coupled MPM and MuJoCo Warp solver and MuJoCo Warp alone to expose the policy to both hard ground and granular terrain, which we found necessary to generalize the policy across various terrain conditions.
 We train the policies on NVIDIA L40S GPUs with the domain randomization of Sec.~\ref{sec:env_design}.
+\mayank{Specify more the number of gpus used, learning iterations, and training time.}
 We generate the terrain mesh with the built-in terrain generator of IsaacLab and randomize the density and friction of the material.
 
 \textbf{Hardware Setup:}
@@ -30,12 +35,12 @@ We test the policies on a granular testbed filled with regolith simulant, placed
 
 % B-1. Physics accuracy of MPM compared to DEM/Hardware
 \subsubsection{Physics Accuracy of MPM}
-To answer Q1, we move a single rigid body through loose sand in MPM and DEM~\cite{zhang_2024_deme} with matched bulk density, and compare the penetration, deformation, and dispersion of the sand (Fig.~\ref{fig:t8_dem}).
+To answer Q1, we move a single rigid body through loose sand in MPM and DEM~\cite{zhang_2024_deme} with matched bulk density, and compare the penetration, deformation, and dispersion of the sand (Fig.~\ref{fig:t8_dem}). \mayank{TODO: explain what parameters you tuned for this and how.}
 The object measures $0.2\times0.2\times0.1$~m and moves in four ways (horizontal push, push down, push up, and twist).
 MPM reproduces the surface deformation of DEM, with an error of 12 to 23\% in the rim height across the four motions, and of 7\% and 25\% in the trench depth after the horizontal push and the push up.
 The sand displacement differs more, by 27 to 62\%.
 For policy training, we use a coarser grid (3~cm voxel instead of 1~cm), which trades simulation accuracy for the simulation speed that large-scale training requires.
-With this coarser grid, the drag force on the object agrees with DEM within about 10\%.
+With this coarser grid, the drag force on the object agrees with DEM within about 10\%. \mayank{Maybe indiciate here the impact of this result. Do we care about very high fidelity? Do you expect you will look into tuning this more later? What should a reader learn after this?}
 
 % Placeholder for a compact single-column figure: how well the tuned MPM matches DEM in penetration, deformation, and dispersion across motion types, with DEM seed against seed as the reference. The earlier double-column height-map figure is figures/t8_mpm_dem.pdf (not used).
 % Note for later: once that figure is in, B-1 should speak of the optimized (tuned) MPM only in connection with the figure.
@@ -73,7 +78,7 @@ Sleeping roughly halves the step time of Full-sparse on long terrain at a higher
     \vspace{-7mm}
     \caption{
         \textbf{Simulation cost.}
-        Peak GPU memory usage and step time against the terrain length (top) and, per environment, against the number of environments (bottom).
+        Peak GPU memory usage and step time against the terrain length (top) and, per environment, against the number of environments (bottom). \mayank{Specify the task in the caption/fig title.}
     }
     \label{fig:t1_cost}
     \vspace{-3mm}
@@ -86,6 +91,46 @@ The streaming modes run 64 environments on one GPU at 5 to 6~ms per step and env
 We train a G1 walking policy on 16 L40S GPUs with 12 environments per GPU, once with Stream+cache and once with Full-fixed, from the same starting policy.
 The success rate, defined here as the mean episode length divided by the full episode length and averaged over the previous 20~minutes, reaches 0.9 in 0.7~h with streaming against 8.0~h with MPM full, for a similar number of samples.
 Each run is one seed, and Full-fixed uses its own task setup.
+
+\textbf{Particle paging accelerates a fine-grid manipulation replay.}
+We replay 480 scripted Franka scoop-and-return commands on one L40 (6~mm grid, two seeds). Paging in groups of 32 particles increases throughput over full MPM by $1.18\times$ at 270,480 particles and $1.16\times$ at 543,375. Final height differs by 1.03--1.57~mm RMS and tool force by 25--26\% relative RMS.
+In a separate UR10 sweep, the moving tile cache reduces median step time from 21.78 to 20.08~ms on a shared GPU, while peak paddle force rises from 93 to 339~N.
+
+\textbf{Sand-shaping policy training.}
+We time PPO collection and optimization after warmup on an L40, using matched policy and optimizer states. Every six physics steps we update the active region, waking grains within 30~mm of the tool's predicted 75~ms sweep on the tabletop. Sand moving below 0.075~m/s for 0.10~s may sleep. The full bed remains resident throughout.
+On the compact tray with a 12~mm wake margin, sleeping speeds up PPO by $1.09\times$ at 9~mm (eight trays) and $1.10\times$ at 6~mm (two trays). In a 6~mm paged replay the median fraction of evaluated particle slots is 37--39\%. Disturbed-cell height and tool-force errors against full MPM are 0.65--0.82~mm RMS and 5.6--7.9\% relative RMS across two seeds.
+The tabletop holds 901,320 material points at 6~mm. We allocate 147,456 grid cells per tray for resets, then shrink to 49,152 cells and 262,144 particle slots when the bed quiets. Before any reset we restore the full allocation. With 32-particle pages, resizing gives $2.22\times$ the throughput of full MPM at one tray and $1.83\times$ at four (Table~\ref{tab:shaping_ppo}). Increasing page width to 128 or 512 gives no speedup in a one-tray sweep.
+
+\begin{table}[t]
+    \centering
+    \caption{Single-goal tabletop PPO on one L40. Rates include collection and optimization (640 timed transitions per method at one tray, two seeds; 1,280 at four trays, one seed). The four-tray resized run includes nine natural resets. In a separate four-tray run we sample whole-device memory every 10~ms, including construction, settling, a simultaneous reset and PPO, with one physical reset-bank entry.}
+    \label{tab:shaping_ppo}
+    \small
+    \begin{tabular}{lrrrr}
+        \toprule
+        & \multicolumn{2}{c}{Transitions/s} & \multicolumn{2}{c}{Memory (GiB)} \\
+        & 1 tray & 4 trays & Quiet & Peak \\
+        \midrule
+        Full MPM & 6.44 & 6.32 & 35.26 & 35.27 \\
+        Fixed paging & 9.07 & 9.03 & 40.64 & 46.59 \\
+        Resized paging & 14.33 & 11.55 & 31.43 & 46.59 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Resizing saves 23\% of quiet memory relative to fixed paging. The lifecycle peaks coincide because both modes install whole-bed buffers before the first shrink. With these settings five full-MPM trays fit (43.53~GiB peak), while five trays with either paging mode exceed device memory during preparation. The largest verified batch is five trays for full MPM and four for paging.
+
+With the three-stage task and all nine certified starts, one tray per L40 yields 6.72 transitions/s in full MPM and 17.55 with resizing ($2.61\times$, pooled over two paired seeds and 640 timed transitions per mode). Both modes pass a forced bank reset before timing. The subsequent collection windows contain no natural resets. Peak device memory increases from 11.65 to 14.20~GiB. On 128 L40 GPUs with one paged tray per GPU, 20 consecutive early PPO updates collect 81,920 transitions in 110.0~s (744 transitions/s including logging). Collection averages 2.10~s per update and optimization with gradient synchronization averages 3.35~s.
+
+For continuous rollouts, a smaller post-settling grid (30,720 cells, 229,056 particle slots) executes two 75~mm pushes in 9.56~s compared with 38.33~s in full MPM ($4.01\times$, 244 controls, two repeats). The final height error on disturbed cells is 1.36--1.53~mm RMS and the force error is 1.6--2.0\% relative RMS (Fig.~\ref{fig:franka_tabletop_force}). Two full runs differ by 1.48~mm and 1.3\%. Two held-out diagonal pushes give 0.84~mm and 3.2\% error.
+On a $1.88~\mathrm{m}^2$ forward-reach bed, 9~mm paging increases throughput from 4.01 to 5.48 transitions/s (1.29 million particles, $1.36\times$, two seeds). At 6~mm, sleeping gives 2.11 versus 1.41 transitions/s (4.36 million particles, $1.50\times$). Full-reset paging exceeds L40 memory at this resolution. Two-push replay on the 9~mm bed gives $1.47\times$ speedup with 51,296 slots, 20\% force error and 2.1--2.2~mm disturbed-cell height error.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/franka_tabletop_force.pdf}
+    \caption{Two 75~mm pushes into sand, 29~cm apart. A 30~mm wake margin brings the tool force closer to full MPM during entry. The lower panel gives the evaluated particle slots as a percentage of the 901,320 resident material points.}
+    \label{fig:franka_tabletop_force}
+\end{figure}
 
 % % terrain deformation
 % \textbf{Streaming MPM preserves terrain deformation with the tile cache.}
@@ -114,7 +159,7 @@ Each run is one seed, and Full-fixed uses its own task setup.
 % C. Ablations
 \subsection{Baseline Methods and Ablation Studies}
 To answer Q3, we evaluate several robotics tasks and demonstrate the benefit of MPM with respective to three axes: material flow, material deformation, and large inertial drag force.
-We compare three policies trained on rough terrain with three different contact solvers: MuJoCo Warp (MJWarp), resistive force theory (RFT)~\cite{gmloco}, and MPM.
+We compare three policies trained on rough terrain with three different contact solvers: MuJoCo Warp (MJWarp), resistive force theory (RFT)~\cite{gmloco}, and MPM. \mayank{The eval is done on full MPM right? Would be better to clarify and also explain briefly how the RFT/MPM params are tuned/related. Mainly to disambiguate that it is a sim tuning issue.}
 As metrics, we report the success rate, the velocity tracking error, and the stance foot velocity, which indicates foot slippage.
 
 % C-1. Generalization to Steeper Slopes
@@ -123,8 +168,8 @@ As metrics, we report the success rate, the velocity tracking error, and the sta
 
 \textbf{The MPM policy stays stable on steeper slopes and softer material.}
 On a $30^\circ$ slope of firm sand ($\rho=1800$~kg/m$^3$, $\mu=0.80$), the success rate is 100\% for MPM, 30\% for RFT, and 0\% for MJWarp (Fig.~\ref{fig:t3_walk}).
-A steeper slope makes more sand flow downhill under the loaded foot, and the sand under the sole of the MPM policy moves 20 to 40\% less than under that of RFT (Insets in Fig.~\ref{fig:t3_sole}).
-MJWarp holds its sole steeply toes-down (Fig.~\ref{fig:t3_sole}), so the sand under its foot flows and the robot collapses or falls forward.
+A steeper slope makes more sand flow downhill under the loaded foot, and the sand under the sole of the MPM policy moves 20 to 40\% less than under that of policy-trained with RFT (Insets in Fig.~\ref{fig:t3_sole}).
+MJWarp only based policy holds its sole steeply toes-down (Fig.~\ref{fig:t3_sole}), so the sand under its foot flows and the robot collapses or falls forward.
 The same trend is observed on level ground with softer material: more sand leaves from under the sole, and the success rate of MJWarp drops to 0\% on loose sand ($\rho=640$~kg/m$^3$, $\mu=0.73$), whereas RFT and MPM keep 100\% on every material (Fig.~\ref{fig:t3_walk}).
 Although the MPM and RFT policies show no major difference in gait style, the MPM policy stays stable on steeper slopes and tracks the commanded velocity more accurately on every material, which suggests that it has learned a more robust control under the same gait.
 \junnosuke{TODO: look more detail into joint level to figure out MPM and RFT difference.}
@@ -139,7 +184,7 @@ Although the MPM and RFT policies show no major difference in gait style, the MP
     \caption{
         \textbf{Locomotion on steeper slopes (top) and softer material (bottom).}
         Success rate, velocity tracking error, and stance foot velocity, with 10 trials per point.
-        Grey: slopes seen in training.
+        Grey: slopes seen in training. \mayank{Maybe going beyond 30 to see when MPM breaks? Also interesting that for downhill it doesn't matter too much. Maybe explain that too in text.}
     }
     \label{fig:t3_walk}
     % \vspace{-3mm}
@@ -161,7 +206,25 @@ Although the MPM and RFT policies show no major difference in gait style, the MP
 
 % C-2. Manipulation
 \subsubsection{Manipulation}
-\junnosuke{TODO (Max): manipulation with terrain history.}
+\textbf{Surface deformation provides feedback on both excavation and deposition.}
+On a compact $35\times40$~cm tray we train a reference policy in full MPM with a 9~mm grid, 94,864 particles and two $16\times20$ heightmaps. Each PPO update collects 32 control steps from eight trays on each of 32 L40 GPUs. From a flat bed, the policy achieves all three reference cut-and-fill targets and one of three held-out placements in a fixed six-episode evaluation (Fig.~\ref{fig:franka_shape}). Reaching the correct trench depth alone can leave too little material at the target pile. Scoring the two regions separately makes this discrepancy observable even when the amount of excavated material is correct.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/franka_sand_shaping.pdf}
+    \caption{\textbf{Goal-conditioned sand shaping.} Tool and tray (left), target (center), and settled surface after a policy push from a flat bed (right). Blue denotes excavation and orange denotes deposition.}
+    \label{fig:franka_shape}
+\end{figure}
+
+On the larger tabletop we record three successive pushes per motif. Across the nine recorded strokes, peak excavation ranges from 15 to 25~mm and peak deposition from 7 to 11~mm. In 1,024 flat-start draws the sampler produces 878 distinct target sequences. The median final extent is 40~cm, measured by the diagonal of the bounding box of cells with more than 2~mm of requested change. We verify each of the nine physical starts under the paged training solver by applying three continuations. A corrective push followed by withdrawal and settling completes the assigned stage in 29--103 controls (0.97--3.43~s) in all nine cases. Holding still or simply withdrawing satisfies the geometric criterion in zero of 18 matched six-second trials. From flat beds on a new seed, the same feedback controller completes all three recorded patterns in 19.2--20.5~s, while a fourth tray receiving zero action completes no stage. Assigning a new pattern after stage three preserves all particle positions and velocities and the arm state.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/franka_tabletop_patterns.pdf}
+    \caption{\textbf{Staged manipulation on a persistent sand bed.} The first three maps show cumulative height changes after successive pushes in full MPM. The fourth is a random target for a flat-bed start. Each map spans the same $56\times70$~cm tray. Blue denotes excavation and orange denotes deposition.
+    }
+    \label{fig:franka_patterns}
+\end{figure}
 
 % C-3. Generalization to Whole-Body Object Interaction
 \subsubsection{Whole-Body Object Transport}
@@ -215,11 +278,12 @@ The RFT policy walks on the stiffer sands without the object, but the object loa
 \subsection{Hardware Experiments}
 \label{sec:hardware}
 % (1) Sim-to-sim transfer.
-\junnosuke{TODO (sim-to-sim transfer): each deployed policy evaluated in a simulator other than the one it was trained in, before hardware.}
+\junnosuke{TODO (sim-to-sim transfer): each deployed policy evaluated in a simulator other than the one it was trained in, before hardware. -- MM: what's the benefit of saying that?}
 
 % (2) Sim-to-real transfer: G1 on real sand.
 To answer Q4, we deploy the three walking policies on hardware, and all three traverse the flat testbed and a $10^\circ$ slope without failure.
 \junnosuke{TODO (sim-to-real transfer): the $20^\circ$ slope is not run yet. Also number of trials per policy, object towing on hardware, and the hardware figure.}
+\mayank{Although you haven't tested, you can put image of the sand dune field scenario where you want to test it properly.}
 
 
 % D. Particle NeRD

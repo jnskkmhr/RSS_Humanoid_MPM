@@ -55,9 +55,8 @@ This step returns the new particle states and the contact wrench on each body, w
 \label{sec:env_design}
 We train reinforcement learning policies across diverse tasks to demonstrate that our framework generalizes to diverse environments.
 These tasks cover (1) walking, (2) soil manipulation, and (3) object transport.
-We treat each task as a Markov decision process and train policies with asymmetric proximal policy optimization (PPO)~\cite{ppo,pinto2018asymmetric}.
-Both the actor and critic are separate three-layer MLPs with hidden sizes of (512, 256, 128) and ELU activations.
-We train all policies on NVIDIA L40S GPUs with up to 2,560 parallel environments.
+We treat each task as a Markov decision process and train policies with proximal policy optimization (PPO)~\cite{ppo}.
+For the legged tasks, we use an asymmetric actor and critic~\cite{pinto2018asymmetric}, each a three-layer MLP with hidden sizes of (512, 256, 128) and ELU activations, and train on NVIDIA L40S GPUs with up to 2,560 parallel environments.
 
 \textbf{Bipedal Locomotion:}
 For the locomotion task, we train floating-base linear and angular velocity tracking policies for the Unitree G1 humanoid.
@@ -72,6 +71,13 @@ To enhance the robustness of the policy, we further apply random perturbations t
 A UR10 manipulator pushes granular material into a bin with a paddle.
 The policy observes the joint states, the paddle pose, and an overhead heightmap of the granular surface, and outputs relative joint position targets; the reward combines the progress of material into the bin with penalties on spilled material and action magnitude.
 \junnosuke{TODO: Max}
+
+\textbf{Goal-Conditioned Sand Shaping:}
+A Franka Panda moves sand within a single $56\times70$~cm tray using a rounded pusher attached to its wrist. Each target specifies where to excavate material and where to deposit it. At 30~Hz the policy commands offsets from the seven measured joint positions, which a joint-space PD controller tracks. The actor and critic each use a two-layer MLP (256, 128) with ELU activations. We initialize both networks from the compact-tray policy, map its spatial inputs to the center of the larger grid, and start a fresh PPO optimizer. Each update collects 32 control steps on each of 128 L40 GPUs, for 4,096 transitions. Both observe joint positions and velocities, the previous action, the tool pose, and two $28\times32$ heightmaps. One map gives the measured surface height relative to the previous stage target (the settled bed at the first stage). The other gives the signed difference between the current target and the measured surface. We also provide the tool's displacement to nearby regions that still require excavation or deposition, computed from the same maps.
+
+We generate training targets by recording the settled surface after successive pushes in full MPM. Each intermediate surface defines a stage of the same pattern (Fig.~\ref{fig:franka_patterns}). On flat-bed starts we sample recorded motifs, rotate and translate them in the arm's workspace, or compose a new target from individually placed strokes. For 60\% of episodes we restore a physical snapshot taken partway through a push. Each snapshot restores the arm, particle positions and velocities, and material history. The reset sampler favors snapshots with a recent completion rate near 50\% for the assigned stage, while retaining a uniform sampling component. This lets the policy practice finishing a stroke and start later stages with the earlier terrain deformation already present.
+
+The reward credits decreases in mean absolute height error separately in the excavation, deposition and surrounding regions, as well as progress toward the remaining work. To complete a stage the policy must reduce both excavation and deposition error by at least half of the change requested for that stroke, retain earlier strokes, and withdraw the tool on a settled surface. Mean background error must stay below 3.5~mm and at most 25~g of sand may spill. A successful intermediate stage earns a bonus and exposes the next target on the same bed. Completing the final stage ends the training episode. At inference we can assign another target on the deformed surface and keep the arm and material state continuous. For visualization we color particles by their original depth, so the exposed layers show where the tool excavates and redistributes sand.
 
 \textbf{Object Transport:}
 We extend the humanoid locomotion task to object transport, where the robot pulls a rigid object with a mass of up to $15\mathrm{~kg}$.
