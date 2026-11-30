@@ -5,6 +5,6 @@ The moving terrain patch restricts material updates to the region surrounding th
 Particle NeRD further accelerates material updates within a restricted material-parameter range.
 \junnosuke{TODO: what the simulation and hardware experiments demonstrate.}
 
-The moving patch excludes material outside the active region from solver steps, so stored terrain does not continue to relax or flow, and interactions beyond the patch boundary are neglected.
+Material stored in the terrain cache does not continue to relax or flow until it is restored to the MPM solve. The height and particle count stored for a settled tabletop column also omit its subsurface stress history.
 Particle NeRD omits constitutive internal state from its inputs, and its auxiliary material response does not modify the predicted particles, so momentum conservation of the combined system is not guaranteed.
 Future work will (1) extend Particle NeRD to new materials such as lunar regolith by fine-tuning on small sets of material parameters and (2) \junnosuke{TODO: second direction}.

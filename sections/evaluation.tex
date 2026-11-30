@@ -42,15 +42,15 @@
 \revised{
     We train all policies in IsaacLab~\cite{mittal2025isaaclab} on NVIDIA L40 GPUs.
     For locomotion, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 4,096 parallel environments in 10 hours, and the MPM policy on 40 GPUs with 2,560 parallel environments in 69 hours.
-    For sand manipulation, the policy trains for X iterations on X GPUs with X parallel environments in X hours.
+    For sand shaping, we train one policy for 5,000 PPO updates across 512 tabletops on 128 GPUs.
     For object transport, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 4,096 parallel environments in X hours, and the MPM policy on 40 GPUs with 32 parallel environments in  hours.
 }
 \junnosuke{
-    TODO: fill in X for sand manipulation and object transport. 
+    TODO: fill in X for object transport.
     }
 \revision{For the legged tasks, we simulate physics at 200~Hz and run the policies at 50~Hz.}
-\revised{We simulate physics at 200~Hz and run the policies at 50~Hz for locomotion and object transport and at 30~Hz for sand manipulation.}
-During training, we use both the coupled MPM and MuJoCo Warp solver and MuJoCo Warp alone to expose the policy to both granular and hard ground, which we found necessary to generalize the policy across various terrain conditions.
+\revised{For locomotion and object transport we simulate physics at 200~Hz and control at 50~Hz. For sand shaping we simulate physics at 120~Hz and control at 30~Hz.}
+For the legged tasks, we use both the coupled MPM and MuJoCo Warp solver and MuJoCo Warp alone to expose the policy to both granular and hard ground, which we found necessary to generalize the policy across various terrain conditions.
 % We train the policies on NVIDIA L40S GPUs with the domain randomization of Sec.~\ref{sec:env_design}.
 \mayank{Specify more the number of gpus used, learning iterations, and training time.}
 \junnosukereply{Added.}
@@ -102,30 +102,22 @@ Although the MPM and RFT policies show no major difference in gait style, the MP
 % A-2. Manipulation
 \subsubsection{Manipulation}
 \label{sec:manipulation}
-\textbf{Surface deformation provides feedback on both excavation and deposition.}
-On a compact $35\times40$~cm tray we train a reference policy in full MPM with a 9~mm grid, 94,864 particles and two $16\times20$ heightmaps. Each PPO update collects 32 control steps from eight trays on each of 32 L40 GPUs. From a flat bed, the policy achieves all three reference cut-and-fill targets and one of three held-out placements in a fixed six-episode evaluation (Fig.~\ref{fig:franka_shape}). Reaching the correct trench depth alone can leave too little material at the target pile. Scoring the two regions separately makes this discrepancy observable even when the amount of excavated material is correct.
+\textbf{A previous cut changes the force on the next pass.}
+To isolate the effect of terrain history, we send the same joint commands to a pusher that cuts a trench, moves away, and returns for a deeper pass.
+In full MPM, replacing the deformed sand with the original flat bed while the tool is away changes the return-pass force by 23.3\% relative RMS.
+With the cached surface and the particle pool used for distributed training, the return-pass force differs from full MPM by 5.7\% relative RMS.
+The final surface differs by 0.95~mm RMS across cells disturbed by either simulation (Fig.~\ref{fig:franka_tabletop_revisit}).
+The stored surface thus serves both as feedback for the next stroke and as the geometry on which the next contact takes place.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\linewidth]{figures/franka_sand_shaping.pdf}
+    \includegraphics[width=\linewidth]{figures/franka_tabletop_revisit.pdf}
     \caption{
-        \textbf{Goal-conditioned sand shaping.} 
-        Tool and tray (left), target (center), and settled surface after a policy push from a flat bed (right). 
-        Blue denotes excavation and orange denotes deposition.
-        \junnosuke{Can you show statistical results / numerical value rather than single case result? Also franka rendering can go to Fig.1.}
-        }
-    \label{fig:franka_shape}
+        \textbf{Revisiting a trench.}
+        Both maps show the settled height change in the same tabletop region after two passes. The lower panel shows the magnitude of the tool force during the return pass. The flat-bed control erases the first trench between passes.
+    }
+    \label{fig:franka_tabletop_revisit}
 \end{figure}
-
-On the larger tabletop we record three successive pushes per motif. 
-Across the nine recorded strokes, peak excavation ranges from 15 to 25~mm and peak deposition from 7 to 11~mm. 
-In 1,024 flat-start draws the sampler produces 878 distinct target sequences. 
-The median final extent is 40~cm, measured by the diagonal of the bounding box of cells with more than 2~mm of requested change. 
-We verify each of the nine physical starts under the paged training solver by applying three continuations. 
-A corrective push followed by withdrawal and settling completes the assigned stage in 29--103 controls (0.97--3.43~s) in all nine cases. 
-Holding still or simply withdrawing satisfies the geometric criterion in zero of 18 matched six-second trials. 
-From flat beds on a new seed, the same feedback controller completes all three recorded patterns in 19.2--20.5~s, while a fourth tray receiving zero action completes no stage. 
-Assigning a new pattern after stage three preserves all particle positions and velocities and the arm state.
 
 % A-3. Generalization to Whole-Body Object Interaction
 \subsubsection{Whole-Body Object Transport}
@@ -259,7 +251,9 @@ Sleeping roughly halves the step time of Full-sparse on long terrain at a higher
     \vspace{-7mm}
     \caption{
         \textbf{Simulation cost.}
-        Peak GPU memory usage and step time against the terrain length (top) and, per environment, against the number of environments (bottom). \mayank{Specify the task in the caption/fig title.}
+        Peak GPU memory usage and step time against the terrain length (top) and, per environment, against the number of environments (bottom). 
+        \mayank{Specify the task in the caption/fig title.}
+        \junnosuke{TODO: will do.}
     }
     \label{fig:t1_cost}
     \vspace{-3mm}
@@ -273,11 +267,11 @@ We train a G1 walking policy on 16 L40S GPUs with 12 environments per GPU, once 
 The success rate, defined here as the mean episode length divided by the full episode length and averaged over the previous 20~minutes, reaches 0.9 in 0.7~h with streaming against 8.0~h with MPM full, for a similar number of samples.
 Each run is one seed, and Full-fixed uses its own task setup.
 
-\textbf{Particle paging accelerates a fine-grid manipulation replay.}
-We replay 480 scripted Franka scoop-and-return commands on one L40 (6~mm grid, two seeds). 
-Paging in groups of 32 particles increases throughput over full MPM by $1.18\times$ at 270,480 particles and $1.16\times$ at 543,375. 
-Final height differs by 1.03--1.57~mm RMS and tool force by 25--26\% relative RMS.
-In a separate UR10 sweep, the moving tile cache reduces median step time from 21.78 to 20.08~ms on a shared GPU, while peak paddle force rises from 93 to 339~N.
+\textbf{Streaming increases training throughput on the sand-shaping tabletop.}
+At 6~mm grid spacing, the full tabletop contains 901,320 material points. Streaming restricts GPU particle storage to the tool region and sand that is still moving.
+With four trays on one L40, a pool of 100,000 slots per tray increases throughput from 6.32 to 30.11 control transitions/s ($4.77\times$), including PPO optimization.
+Peak GPU memory across setup, resets and training falls from 36.57 to 6.44~GiB. This includes the savings from keeping the reset bank in shared host memory.
+In distributed training we keep the same tool patch and reserve 300,000 slots per tray for moving sand. The 512 environments together sustain 1,744 transitions/s including gradient synchronization.
 
 % \junnosukereply{Remove, too much detail.}
 % \textbf{Sand-shaping policy training.}
