@@ -41,7 +41,7 @@
 \revision{We train all policies in IsaacLab~\cite{mittal2025isaaclab} on NVIDIA L40 GPUs with the domain randomization from Sec.~\ref{sec:env_design}.}
 \revised{
     We train all policies in IsaacLab~\cite{mittal2025isaaclab} on NVIDIA L40 GPUs.
-    For locomotion, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 4,096 parallel environments in 10 hours, and the MPM policy on 40 GPUs with 2,560 parallel environments in 69 hours.
+    For locomotion, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 4,096 parallel environments in 10 hours, and the MPM policy on 40 GPUs with 2,560 parallel environments in 35 hours.
     For sand shaping, we train one policy for 5,000 PPO updates across 512 tabletops on 128 GPUs.
     For object transport, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 4,096 parallel environments in X hours, and the MPM policy on 40 GPUs with 32 parallel environments in  hours.
 }
@@ -79,7 +79,7 @@ Although the MPM and RFT policies show no major difference in gait style, the MP
         Success rate, forward velocity error, and lateral velocity error of the policies trained with MJWarp, RFT, and MPM.
         A missing point means that every trial falls. 
         \mayank{Maybe going beyond 30 to see when MPM breaks? Also interesting that for downhill it doesn't matter too much. Maybe explain that too in text.}
-        \junnosuke{TODO: maybe only show until +-30deg. Also, make sure descending's bad behavior does not come from policy not tuned enough.}
+        \junnosuke{TODO: maybe only show until +-30deg. Also, make sure bad peformance during descending does not come from policy not tuned enough.}
     }
     \label{fig:t3_walk}
     % \vspace{-3mm}
