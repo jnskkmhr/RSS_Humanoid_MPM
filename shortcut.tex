@@ -41,6 +41,8 @@
 % Sub-subsections: numbered B-1, B-2, C-1, ... (no parenthesis, no colon), with the title on its own line and without indent.
 % The positive skip after the title makes it a display heading, so the text starts on a new line with the usual paragraph indent.
 \renewcommand{\thesubsubsectiondis}{\Alph{subsection}-\arabic{subsubsection}}
+% References to sub-subsections print as IV-A-1 (the IEEEtran default is IV-A1), to match the A-1 style of the headings.
+\renewcommand{\thesubsubsection}{\thesubsection-\arabic{subsubsection}}
 \makeatletter
 \def\subsubsection{\@startsection{subsubsection}{3}{\z@}{0.8ex plus 0.5ex minus 0.2ex}%
 {0.3ex plus 0.2ex minus 0ex}{\normalfont\normalsize\itshape}}
@@ -48,12 +50,12 @@
 
 % ---------------------------------------------------------------- Revision
 \newcommand{\revision}[1]{\textcolor{teal}{\%#1}}
-\newcommand*{\Revised}{\textcolor{black}}
+\newcommand{\revised}[1]{\textbf{\textcolor{blue}{#1}}}
 
 % ---------------------------------------------------------------- Comments
 % \max is a built-in math operator, so Max uses \maxcomment.
-\newcommand{\junnosuke}[1]{\textbf{\textcolor{blue}{Jn: #1}}}
-\newcommand{\junnosukereply}[1]{\textbf{\textcolor{blue}{[Jn: #1]}}}
+\newcommand{\junnosuke}[1]{\textbf{\textcolor{red}{Jun: #1}}}
+\newcommand{\junnosukereply}[1]{\textbf{\textcolor{red}{[Jun: #1]}}}
 \newcommand{\antoine}[1]{\textbf{\textcolor{purple}{Antoine: #1}}}
 \newcommand{\antoinereply}[1]{\textbf{\textcolor{purple}{[Antoine: #1]}}}
 \newcommand{\maxcomment}[1]{\textbf{\textcolor{orange}{Max: #1}}}

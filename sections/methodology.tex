@@ -53,6 +53,7 @@ This step returns the new particle states and the contact wrench on each body, w
 % B. RL tasks
 \subsection{Reinforcement Learning on Granular Terrain}
 \label{sec:env_design}
+\junnosuke{TODO: make this section bit more concise and informative at the same time.}
 We train reinforcement learning policies across diverse tasks to demonstrate that our framework generalizes to diverse environments.
 These tasks cover (1) walking, (2) soil manipulation, and (3) object transport.
 We treat each task as a Markov decision process and train policies with proximal policy optimization (PPO)~\cite{ppo}.
@@ -67,17 +68,49 @@ The reward function consists of task rewards for velocity command tracking and r
 At episode termination, we randomize the sand friction ($0.3 \sim 0.9$), grain density ($1000 \sim 3000\mathrm{~kg/m^3}$), Young's modulus ($10^7 \sim 10^9 \mathrm{~Pa}$), and yield pressure ($10^8 \sim 10^9 \mathrm{~Pa}$).
 To enhance the robustness of the policy, we further apply random perturbations to the floating base of the robot and randomize the IMU roll and pitch angle error, joint PD gains, foot friction, and torso mass.
 
-\textbf{Soil Manipulation:}
-A UR10 manipulator pushes granular material into a bin with a paddle.
-The policy observes the joint states, the paddle pose, and an overhead heightmap of the granular surface, and outputs relative joint position targets; the reward combines the progress of material into the bin with penalties on spilled material and action magnitude.
-\junnosuke{TODO: Max}
+% \textbf{Soil Manipulation:}
+% A UR10 manipulator pushes granular material into a bin with a paddle.
+% The policy observes the joint states, the paddle pose, and an overhead heightmap of the granular surface, and outputs relative joint position targets; the reward combines the progress of material into the bin with penalties on spilled material and action magnitude.
+% \junnosuke{TODO: Max}
 
 \textbf{Goal-Conditioned Sand Shaping:}
-A Franka Panda moves sand within a single $56\times70$~cm tray using a rounded pusher attached to its wrist. Each target specifies where to excavate material and where to deposit it. At 30~Hz the policy commands offsets from the seven measured joint positions, which a joint-space PD controller tracks. The actor and critic each use a two-layer MLP (256, 128) with ELU activations. We initialize both networks from the compact-tray policy, map its spatial inputs to the center of the larger grid, and start a fresh PPO optimizer. Each update collects 32 control steps on each of 128 L40 GPUs, for 4,096 transitions. Both observe joint positions and velocities, the previous action, the tool pose, and two $28\times32$ heightmaps. One map gives the measured surface height relative to the previous stage target (the settled bed at the first stage). The other gives the signed difference between the current target and the measured surface. We also provide the tool's displacement to nearby regions that still require excavation or deposition, computed from the same maps.
+\junnosuke{This section takes bit larg space, make it more concise.}
+A Franka Panda moves sand within a single $56\times70$~cm tray using a rounded pusher attached to its wrist. 
+Each target specifies where to excavate material and where to deposit it. 
+At 30~Hz the policy commands offsets from the seven measured joint positions, which a joint-space PD controller tracks. 
+The actor and critic each use a two-layer MLP (256, 128) with ELU activations. 
+We initialize both networks from the compact-tray policy, map its spatial inputs to the center of the larger grid, and start a fresh PPO optimizer. 
+Each update collects 32 control steps on each of 128 L40 GPUs, for 4,096 transitions. 
+Both observe joint positions and velocities, the previous action, the tool pose, and two $28\times32$ heightmaps. 
+One map gives the measured surface height relative to the previous stage target (the settled bed at the first stage). 
+The other gives the signed difference between the current target and the measured surface. We also provide the tool's displacement to nearby regions that still require excavation or deposition, computed from the same maps.
 
-We generate training targets by recording the settled surface after successive pushes in full MPM. Each intermediate surface defines a stage of the same pattern (Fig.~\ref{fig:franka_patterns}). On flat-bed starts we sample recorded motifs, rotate and translate them in the arm's workspace, or compose a new target from individually placed strokes. For 60\% of episodes we restore a physical snapshot taken partway through a push. Each snapshot restores the arm, particle positions and velocities, and material history. The reset sampler favors snapshots with a recent completion rate near 50\% for the assigned stage, while retaining a uniform sampling component. This lets the policy practice finishing a stroke and start later stages with the earlier terrain deformation already present.
+We generate training targets by recording the settled surface after successive pushes in full MPM. 
+Each intermediate surface defines a stage of the same pattern (Fig.~\ref{fig:franka_patterns}). 
+On flat-bed starts we sample recorded motifs, rotate and translate them in the arm's workspace, or compose a new target from individually placed strokes. 
+For 60\% of episodes we restore a physical snapshot taken partway through a push. Each snapshot restores the arm, particle positions and velocities, and material history. 
+The reset sampler favors snapshots with a recent completion rate near 50\% for the assigned stage, while retaining a uniform sampling component. 
+This lets the policy practice finishing a stroke and start later stages with the earlier terrain deformation already present.
 
-The reward credits decreases in mean absolute height error separately in the excavation, deposition and surrounding regions, as well as progress toward the remaining work. To complete a stage the policy must reduce both excavation and deposition error by at least half of the change requested for that stroke, retain earlier strokes, and withdraw the tool on a settled surface. Mean background error must stay below 3.5~mm and at most 25~g of sand may spill. A successful intermediate stage earns a bonus and exposes the next target on the same bed. Completing the final stage ends the training episode. At inference we can assign another target on the deformed surface and keep the arm and material state continuous. For visualization we color particles by their original depth, so the exposed layers show where the tool excavates and redistributes sand.
+The reward credits decreases in mean absolute height error separately in the excavation, deposition and surrounding regions, as well as progress toward the remaining work. 
+To complete a stage the policy must reduce both excavation and deposition error by at least half of the change requested for that stroke, retain earlier strokes, and withdraw the tool on a settled surface. 
+Mean background error must stay below 3.5~mm and at most 25~g of sand may spill. 
+A successful intermediate stage earns a bonus and exposes the next target on the same bed. 
+Completing the final stage ends the training episode. 
+At inference we can assign another target on the deformed surface and keep the arm and material state continuous. 
+For visualization we color particles by their original depth, so the exposed layers show where the tool excavates and redistributes sand.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/franka_tabletop_patterns.pdf}
+    \caption{
+        \textbf{Staged manipulation on a persistent sand bed.} 
+        The first three maps show cumulative height changes after successive pushes in full MPM. 
+        The fourth is a random target for a flat-bed start. Each map spans the same $56\times70$~cm tray. 
+        Blue denotes excavation and orange denotes deposition.
+    }
+    \label{fig:franka_patterns}
+\end{figure}
 
 \textbf{Object Transport:}
 We extend the humanoid locomotion task to object transport, where the robot pulls a rigid object with a mass of up to $15\mathrm{~kg}$.

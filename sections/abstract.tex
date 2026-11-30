@@ -1,11 +1,24 @@
 % !TEX root = ../paper.tex
 \begin{abstract}
-Reinforcement learning (RL) in massively parallel simulation has enabled agile legged locomotion and loco-manipulation on rigid terrain, yet its extension to deformable granular media such as sand, regolith, and snow remains limited.
-Existing approaches either approximate robot-terrain interaction with reduced-order contact models that cannot represent displaced material and persistent deformation, or simulate particles within a bounded workspace whose cost grows with the simulated terrain volume.
-In this work, we present a moving terrain patch for the material point method (MPM) that restricts material updates to the region surrounding the robot and its interacting objects.
-Particle recycling supplies terrain entering the patch, while a particle cache stores the state of departing material and restores it when the robot revisits the region.
-This enables parallel policy training over unbounded terrain with MPM coupled to articulated robots.
-We further introduce Particle NeRD, which accelerates material updates within a restricted material-parameter range by predicting particle displacement with a collider-conditioned Transolver and reconstructing body reaction wrenches analytically.
-We train policies on MPM terrain for goal-conditioned sand shaping with a Franka arm and for velocity tracking and object pushing with the Unitree G1 humanoid.
-\junnosuke{abstract to be modified.}
+% Longer version (about 255 words), kept for reference:
+% Reinforcement learning (RL) in massively parallel simulation has enabled agile legged locomotion and loco-manipulation on rigid terrain, yet its extension to deformable granular media such as sand, regolith, and snow remains limited.
+% Existing approaches either approximate robot-terrain interaction with reduced-order contact models that cannot represent displaced material and persistent deformation, or simulate particles within a bounded workspace whose cost grows with the simulated terrain volume.
+% It therefore remains unclear whether the higher fidelity of particle simulation yields better policies, and if so, when.
+% To answer this question, we introduce streaming MPM, which restricts the material updates of the material point method (MPM) to the region surrounding the robot and its interacting objects.
+% Particle recycling supplies terrain entering this region, while a particle cache stores the state of departing material and restores it when the robot revisits it.
+% This enables parallel policy training over unbounded terrain with MPM coupled to articulated robots.
+% We further introduce Particle NeRD, which accelerates material updates within a restricted material-parameter range by predicting particle displacement with a collider-conditioned Transolver and reconstructing body reaction wrenches analytically.
+% With this framework, we study when MPM is useful for robot learning and when it is not, on humanoid rough-terrain walking, soil manipulation with a Franka arm, and object transport, and we deploy the walking policies on the Unitree G1 humanoid.
+% Our results show that a deformable terrain model is necessary for walking on sand, that a reduced-order model suffices to keep the robot walking, and that training on MPM yields closer velocity tracking on yielding ground.
+Reinforcement learning (RL) in massively parallel simulation has enabled legged locomotion and loco-manipulation on rigid terrain, yet its extension to granular media such as sand and snow remains limited.
+Reduced-order contact models cannot represent displaced material and persistent deformation.
+Particle simulation captures both, but existing work on policy learning with particles is confined to a bounded workspace.
+Furthermore, it remains unclear whether the higher fidelity in physics simulation benefits RL policy learning.
+To answer this question, we introduce streaming MPM, which restricts the updates of the material point method (MPM) to the region around the robot and enables parallel policy training over unbounded terrain.
+We further introduce Particle NeRD, a neural surrogate that accelerates material updates.
+With this framework, we study when MPM is useful for robot learning through multiple tasks: humanoid walking, soil manipulation, and object transport, and deploy the policies on hardware.
+% We find that a deformable terrain model is necessary for walking on sand, that a reduced-order model suffices to keep the robot walking, and that MPM yields closer velocity tracking on yielding ground.
+We find that MPM is beneficial where the material flows, such as on slopes and soft material, with the largest effect during sideways motion.
+It also helps where the material deforms, as in sand shaping, and where a towed object meets a large inertial drag force that the other models do not represent.
+\junnosuke{TODO: confirm the last sentence once the locomotion and object transport results are final.}
 \end{abstract}

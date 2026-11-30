@@ -1,32 +1,43 @@
 \section{Introduction}
-Humanoid robots have demonstrated remarkable athletic skills such as parkour and running, as well as long-horizon dexterity in loco-manipulation and whole-body manipulation.
-\junnosuke{Probably, better to mention more general progress in robot learning rather than humanoid-specific progress.}
-These successes are largely attributed to fast and accurate physics simulation~\cite{makoviychuk2021isaacgym,mittal2025isaaclab} and large-scale reinforcement learning (RL)~\cite{zhang2026balanced}.
+% Humanoid robots have demonstrated remarkable athletic skills such as parkour and running, as well as long-horizon dexterity in loco-manipulation and whole-body manipulation.
+% \junnosuke{Probably, better to mention more general progress in robot learning rather than humanoid-specific progress.}
+% These successes are largely attributed to fast and accurate physics simulation~\cite{makoviychuk2021isaacgym,mittal2025isaaclab} and large-scale reinforcement learning (RL)~\cite{zhang2026balanced}.
+Recent progress in fast and accurate physics simulation~\cite{makoviychuk2021isaacgym,mittal2025isaaclab} has unlocked the potential of reinforcement learning (RL) for learning hardware deployable policies for robotics systems.
 However, the full potential of RL has yet to be realized in challenging outdoor environments such as sand, mud, and snow.
 Achieving reliable locomotion and manipulation on these types of terrain is crucial for field applications including planetary exploration, agriculture, and search and rescue.
-Although granular physics is well studied, robotics simulators lack the functionality for policy learning on it: scalability to large terrains and many parallel environments, efficient environment reset, and domain randomization.
-Furthermore, granular physics solvers perform a compute-intensive optimization at every step, which fundamentally limits their throughput.
-Thus, achieving a general whole-body controller in the field is an open research question.
-\junnosuke{Make hook bit more concise.}
+% \revision{Thus, achieving a general whole-body controller in the field is an open research question.}
 
-% Teaser (Fig. 1). Placed after the first paragraph so that it lands at the top of the right column of page 1.
+% simulation fidelity against policy performance
+Existing works leverage reduced-order force models~\cite{rft,agarwal2023rft3d,choi,luo2025mild,gmloco} and particle methods~\cite{mpm,dem,vbd,apic} to simulate terrain-robot interactions.
+% \revision{In particular, particle-based simulation captures plastic deformation and granular material flow, but state-of-the-art robotics simulators lack support for policy training on particles.}
+Reduced-order models are cheap to compute but do not represent displaced material or persistent terrain deformation, whereas particle-based simulation captures plastic deformation and granular material flow.
+This higher fidelity comes at a large compute cost, and it remains unclear whether it yields better policies, and if so, when.
+Answering this question requires training policies on particle simulation with the thousands of parallel environments that RL needs for its samples, which has not been possible so far.
+
+% Teaser (Fig. 1). Placed after the second paragraph so that it lands at the top of the right column of page 1.
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\linewidth]{figures/g1_granular_incline.pdf}
+    % 2x2 grid: locomotion, manipulation, and object transport in simulation, and the hardware experiment. The single photo was figures/g1_granular_incline.pdf.
+    \includegraphics[width=0.495\linewidth]{figures/teaser_walk_sim.jpg}\hfill
+    \includegraphics[width=0.495\linewidth]{figures/teaser_manip_sim.jpg}\\[0.4mm]
+    \includegraphics[width=0.495\linewidth]{figures/teaser_tow_sim.jpg}\hfill
+    \includegraphics[width=0.495\linewidth]{figures/teaser_hw.jpg}
     \caption{
-        \textbf{Unitree G1 humanoid walking on an inclined granular testbed.}
-        \junnosuke{Add sim component to fig1}
+        \textbf{Robot learning on particle simulation.}
+        Humanoid walking (top left), sand manipulation (top right), and object transport (bottom left) in simulation, and humanoid walking on a granular slope on hardware (bottom right).
     }
     \label{fig:teaser}
     \vspace{-3mm}
 \end{figure}
 
-Existing works leverage reduced-order force models~\cite{rft,agarwal2023rft3d,choi,luo2025mild,gmloco} and particle methods~\cite{mpm,dem,vbd,apic} to simulate terrain-robot interactions.
+% Although granular physics is well studied, robotics simulators lack the functionality for policy learning on it: scalability to large terrains and many parallel environments, efficient environment reset, and domain randomization.
+Although granular physics is well studied, particle simulation in robotics simulators lacks the scalability to large terrains and many parallel environments that policy learning requires.
 % lack functionality for policy training
-In particular, particle-based simulation captures plastic deformation and granular material flow, but state-of-the-art robotics simulators lack support for policy training on particles.
-In these simulators, coupling between particle solvers and rigid-body dynamics is not fully explored, and efficient reset of particle states across parallel environments is not supported.
+% In these simulators, coupling between particle solvers and rigid-body dynamics is not fully explored, and efficient reset of particle states across parallel environments is not supported.
 % numerical solver throughput issue
-Moreover, the cost of each numerical material update grows with terrain volume, spatial resolution, and solver iterations.
+% Furthermore, granular physics solvers perform a compute-intensive optimization at every step, which fundamentally limits their throughput.
+% Moreover, the cost of each numerical material update grows with terrain volume, spatial resolution, and solver iterations.
+The cost of each numerical material update grows with terrain volume, spatial resolution, and solver iterations.
 Although there are existing works that use the material point method (MPM) for policy training~\cite{werner2026materialstate}, its workspace is confined to a small region, which in turn limits the simulation cost.
 Tasks like locomotion have no such bound, since the robot traverses terrain far beyond any fixed workspace.
 Thus, merely simulating the entire terrain with MPM requires millions of particles across tens to hundreds of terrains, and this is computationally infeasible.
@@ -36,6 +47,11 @@ Thus, merely simulating the entire terrain with MPM requires millions of particl
 To this end, we introduce streaming MPM, which is built upon mixed MPM~\cite{daviet2026mixedmpm} and simulates only the terrain around the target bodies to scale to large terrains.
 % \junnosuke{We probably need to talk about NeRD somewhere, but let me skip for now.}
 To further reduce simulation cost, we propose Particle NeRD, a neural surrogate model that predicts particle displacement from particle history and collider motion, and recovers the rigid-body reaction wrench analytically.
+With this framework, we study when MPM is useful for robot learning and when it is not.
+% We compare policies trained with rigid contact, a reduced-order force model, and MPM on locomotion and object transport, train a sand manipulation policy that only particle simulation supports, and deploy the walking policies on hardware.
+Specifically, we evaluate humanoid rough-terrain walking, soil manipulation, and object transport.
+% For walking and object transport, we compare policies trained with rigid contact, a reduced-order force model, and MPM, and we deploy the walking policies on hardware.
+% Soil manipulation is a task that only particle simulation supports.
 
 In summary, our key contributions are: 
 % \begin{itemize}
@@ -51,8 +67,9 @@ In summary, our key contributions are:
 % \end{itemize}
 
 \begin{itemize}
-    \item Evaluation of MPM's accuracy and streaming mechanism which makes MPM tractable for policy learning on unbounded terrain and larger parallel environments.
     \item Holistic benchmark on when MPM helps policy training over non-particle contact solvers.
-    \item Demonstration that the whole pipeline works for multiple tasks and transfers from simulation to hardware.
-    \item Particle neural robot dynamics (particle NeRD), a neural surrogate which further speeds up policy training X times.
+    \item Evaluation of MPM's accuracy and streaming mechanism which makes it tractable for policy learning on unbounded terrain and larger parallel environments.
+    % \item Demonstration that the whole pipeline works for multiple tasks and transfers from simulation to hardware.
+    \item Hardware deployment of the walking policies on the Unitree G1 humanoid on granular terrain.
+    \item Particle neural robot dynamics (particle NeRD), a neural surrogate which further speeds up policy training \revised{X} times.
 \end{itemize}
