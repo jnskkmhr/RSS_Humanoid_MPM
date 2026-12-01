@@ -54,6 +54,8 @@ For the legged tasks, we use both the coupled MPM and MuJoCo Warp solver and MuJ
 % We train the policies on NVIDIA L40S GPUs with the domain randomization of Sec.~\ref{sec:env_design}.
 \mayank{Specify more the number of gpus used, learning iterations, and training time.}
 \junnosukereply{Added.}
+\Ye{It seems that you use way more GPUs and more hours to train the MPM policy. Is it a fair comparison with the other two baseline methods? 
+}
 % \revision{We generate the terrain mesh with the built-in terrain generator of IsaacLab and randomize the density and friction of the material.}
 % \revised{We generate the rough terrain mesh with the built-in terrain generator of IsaacLab.}
 
@@ -109,7 +111,8 @@ Therefore, the RFT policy suffices for forward walking, and the MPM policy adds 
     \caption{
         \textbf{Foot placement and sand motion.}
         Sole pitch against the terrain slope in forward walking (left) and sole roll against the ground material in lateral walking (right).
-        Insets: sand particles around the loaded foot, coloured by their displacement, with the foot drawn at the measured sole pose.
+        Insets: sand particles around the loaded foot, coloured by their displacement, with the foot drawn at the measured sole pose. \Ye{Looking at the foot pitch angle figure, during the small terrain slope range like 0-10 degrees, why a steeper foot pitch angle is worse? On low sloped terrain, it might not be a bad thing. Do you mean it will be prone to fall? What is the measure of performance here? 
+}
     }
     \label{fig:t3_sole}
     \vspace{-3mm}
@@ -209,6 +212,15 @@ As the tension increases, the MPM policy moves its pelvis further ahead of the s
 % \junnosuke{TODO: simulant, testbed dimensions, and sand depth.}
 % % As in simulation, we report the success rate, and consider a trial a failure if the robot fails to maintain an upright posture and requires human intervention.
 
+\Ye{For this object transport task, should we also consider the G1 robot policy (e.g., the foot pitch angle and contact force) as well? Only looking at the object force and robot body pose might not be enough. How the robot policy or feet interacts with the terrain also matters. Are they all the same across 3 policies? Probably not. This is another control variable to consider. }
+
+\Ye{Also, the baseline policies seem performing pretty limited. In your previous version, it has text saying "The RFT and MJWarp
+policies fail to even stay upright on MPM sand, in contrast
+to the locomotion result." Just want to make taht this is a fair comparison.}
+
+
+\Ye{I feel that covering 3 examples in 5 pages is too much. If I could choose, I would consider removing the table top task or the object transport. The whole story is largely there if removing one of these two tasks. You might still keep the teaser figure to show all tasks, but use the limited space to only present details of two tasks.}
+
 % B. Simulation Evaluation
 % \subsection{Simulation Evaluation}
 \subsection{MPM Evaluation}
@@ -235,10 +247,13 @@ This section details MPM's simulation accuracy compared to discrete element meth
 For policy training, we use a coarser grid (3~cm voxel instead of 1~cm), which trades simulation accuracy for the simulation speed that large-scale training requires.
 \revision{With this coarser grid, the drag force on the object agrees with DEM within about 10\%.} 
 \mayank{Maybe indiciate here the impact of this result. Do we care about very high fidelity? Do you expect you will look into tuning this more later? What should a reader learn after this?}
-\junnosukereply{Added.}
+\junnosukereply{Added.} \Ye{the question above can be better answered.}
 \revised{
     With this coarser grid, the horizontal push force is close to DEM, but the sand compacts under vertical load, forms no rim, and sinks deeper than DEM under the same load.
     For policy learning, instead of using a finer grid to match DEM, we randomize the material parameters during training (Sec.~\ref{sec:env_design}), which covers sand from soft to firm at a low compute cost.
+}
+
+\Ye{I wonder how the streaming, tile cache, and adaptive particle activation mechanisms affect the physical accuracy? Should we consider them? I guess for the moving block example, it does not move that much distance. But for locomotion problems, does it make sense to include these mechanisms when studying the physical accuracy? If not enough time, maybe add a sentence saying that ``it will be explored in the full version." 
 }
 
 % Placeholder for a compact single-column figure: how well the tuned MPM matches DEM in penetration, deformation, and dispersion across motion types, with DEM seed against seed as the reference. The earlier double-column height-map figure is figures/t8_mpm_dem.pdf (not used).
