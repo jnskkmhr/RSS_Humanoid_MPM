@@ -5,7 +5,7 @@
 
 % \Ye{Putting MPM in the title is too specific? Why not simply saying "on granular media"? more general.}
 
-Recent progress in fast and accurate physics simulation~\cite{makoviychuk2021isaacgym,mittal2025isaaclab} has unlocked the potential of reinforcement learning (RL) for learning hardware deployable policies for robotics systems.
+Recent progress in fast and accurate physics simulation~\cite{makoviychuk2021isaacgym,mittal2025isaaclab} has unlocked the potential of reinforcement learning (RL) for learning hardware-deployable policies for robotic systems.
 However, the full potential of RL has yet to be realized in challenging outdoor environments such as sand, mud, and snow.
 Achieving reliable locomotion and manipulation on these types of terrain is crucial for field applications including planetary exploration, agriculture, and search and rescue.
 % \revision{Thus, achieving a general whole-body controller in the field is an open research question.}
@@ -41,7 +41,7 @@ Although granular physics is well studied, particle simulation in robotics simul
 % Furthermore, granular physics solvers perform a compute-intensive optimization at every step, which fundamentally limits their throughput.
 % Moreover, the cost of each numerical material update grows with terrain volume, spatial resolution, and solver iterations.
 The cost of each numerical material update grows with terrain volume, spatial resolution, and solver iterations.
-Although there are existing works that use the material point method (MPM) for policy training~\cite{werner2026materialstate}, its workspace is confined to a small region, which in turn limits the simulation cost.
+Although there are existing works that use the material point method (MPM) for policy training~\cite{werner2026materialstate}, their workspace is confined to a small region, which in turn limits the simulation cost.
 Tasks like locomotion have no such bound, since the robot traverses terrain far beyond any fixed workspace.
 Thus, merely simulating the entire terrain with MPM requires millions of particles across tens to hundreds of terrains, and this is computationally infeasible.
 
@@ -55,7 +55,7 @@ Specifically, we evaluate humanoid rough-terrain walking, soil manipulation, and
 % Soil manipulation is a task that only particle simulation supports.
 
 % NeRD
-To further reduce simulation cost, we propose Particle Neural Robot Dynamics (Particle NeRD), a neural surrogate model that predicts particle displacement from particle history and object-particle contact information, and recovers the rigid-body reaction wrench analytically.
+To further reduce the simulation cost, we propose Particle Neural Robot Dynamics (Particle NeRD), a neural surrogate model that predicts particle displacement from particle history and object-particle contact information, and recovers the rigid-body reaction wrench analytically.
 Our interest is whether this surrogate predicts particle motion accurately enough to help policy learning.
 We report its accuracy against MPM, the simulation speed-up it brings, and whether a policy trained on it transfers to the reference MPM simulator and to hardware.
 
@@ -73,12 +73,13 @@ In summary, our key contributions are:
 % \end{itemize}
 
 \begin{itemize}
-    \item Holistic benchmark on when MPM helps policy training over non-particle contact solvers.
-    \item Evaluation of MPM's accuracy and streaming mechanism which makes it tractable for policy learning on unbounded terrain and larger parallel environments.
+    \item Holistic benchmark of when MPM helps policy training over non-particle contact solvers.
+    % \item Evaluation of MPM's accuracy and streaming mechanism which makes it tractable for policy learning on unbounded terrain and larger parallel environments.
+    \item Evaluation of MPM's accuracy and of the streaming mechanism that makes it tractable for policy learning on unbounded terrain with more parallel environments.
     % \item Demonstration that the whole pipeline works for multiple tasks and transfers from simulation to hardware.
     \item Hardware deployment of the walking policies on the Unitree G1 humanoid on granular terrain.
     % \item Particle neural robot dynamics (particle NeRD), a neural surrogate which further speeds up policy training \revised{X} times.
     % \item Particle neural robot dynamics (particle NeRD), a neural surrogate which further speeds up the simulation \revised{3} times.
-    \item Particle NeRD which further speeds up the simulation 3 times, evaluated for accuracy against MPM and for policy transfer to MPM and to hardware.
+    \item Particle NeRD, which further speeds up the simulation 3 times, evaluated for accuracy against MPM and for policy transfer to MPM and to hardware.
     % \item \junnosuke{Give full paper story about NeRD scope.}
 \end{itemize}

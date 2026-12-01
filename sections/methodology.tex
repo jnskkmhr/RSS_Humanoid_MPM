@@ -1,34 +1,37 @@
 \section{Methodology}
-This section details streaming MPM (Sec.~\ref{sec:moving_patch}), reinforcement learning on granular terrain (Sec.~\ref{sec:env_design}), and Particle NeRD (Sec.~\ref{sec:particle_nerd}).
+% (cut) This section details streaming MPM (Sec.~\ref{sec:moving_patch}), reinforcement learning on granular terrain (Sec.~\ref{sec:env_design}), and Particle NeRD (Sec.~\ref{sec:particle_nerd}).
 
 % A. Streaming MPM
 \subsection{Streaming MPM}
 \label{sec:moving_patch}
 We simulate granular terrain with mixed MPM~\cite{daviet2026mixedmpm} in Newton~\cite{newton2025}.
 Streaming MPM bounds the simulation cost with three components: particle streaming, a tile cache, and adaptive particle activation.% as detailed in Fig.~\ref{fig:streaming_mpm}.
-Particle streaming limits the simulated material to the terrain around the robot and its interacting objects.
-The tile cache preserves the deformation of terrain that leaves the simulated region.
-Adaptive particle activation filters the particles that implicit MPM steps.
+% (cut) Particle streaming limits the simulated material to the terrain around the robot and its interacting objects.
+% (cut) The tile cache preserves the deformation of terrain that leaves the simulated region.
+% (cut) Adaptive particle activation filters the particles that implicit MPM steps.
 
 \textbf{Streaming:}
 We attach a fixed-size pool of particles to each tracked body, such as the moving base or the feet of the robot, or an interacting object.
 We divide the terrain into tiles, and each pool covers the tiles around its tracked body.
 As the body moves, the pool unloads the tiles that leave it and recycles their particles into the tiles that enter it.
 The number of simulated particles therefore stays constant, and the simulation cost does not depend on the terrain size.
-Two design choices remain: how to initialize the particles of an entering tile, and which particles in the pool to update.
-The tile cache and adaptive particle activation address these choices, respectively.
+% (cut) Two design choices remain: how to initialize the particles of an entering tile, and which particles in the pool to update.
+% (cut) The tile cache and adaptive particle activation address these choices, respectively.
 
 \textbf{Tile Cache:}
-The tile cache decides how the particles that leave the moving pool are recycled.
-With the cache disabled, we spawn fresh particles whenever a tile enters the pool, so this mode cannot simulate permanent terrain deformation.
-The per-particle cache saves the state of each particle in a leaving tile and restores it when the tile re-enters the pool, preserving terrain deformation on revisits (Fig.~\ref{fig:t1_history}).
+% (cut) The tile cache decides how the particles that leave the moving pool are recycled.
+% With the cache disabled, we spawn fresh particles whenever a tile enters the pool, so this mode cannot simulate permanent terrain deformation.
+Without the tile cache, we spawn fresh particles whenever a tile enters the pool, so this mode cannot simulate permanent terrain deformation.
+The per-particle cache saves the state of each particle in a leaving tile and restores it when the tile re-enters the pool, preserving terrain deformation on revisits (Fig.~\ref{fig:t1_history}, right).
+With the cache, the drag force drops on a revisited track as in full MPM, whereas without the cache the force stays at its value on fresh terrain (Fig.~\ref{fig:t1_history}, left).
 We initialize unvisited tiles from a precomputed sample of settled material.
 For tabletop sand shaping, we use a smaller cache. Once a tile outside the tool patch settles, we store the surface height and particle count of each column in host memory and reconstruct its grains when the tool returns.
-Moving sand remains in the MPM solve until it settles.
+% (cut) Moving sand remains in the MPM solve until it settles.
 
 \textbf{Adaptive Particle Activation:}
-Adaptive particle activation filters the particles that implicit MPM steps, so that the solver computes new states only for the particles that are likely to move.
-Strain-based activation activates particles with velocity, strain, or stress above a threshold.
+% Adaptive particle activation filters the particles that implicit MPM steps, so that the solver computes new states only for the particles that are likely to move.
+Adaptive particle activation restricts the implicit MPM update to the particles that are likely to move.
+Strain-based activation selects particles with velocity, strain, or stress above a threshold.
 Region-based activation restricts the active particles to a bounding box around each tracked body.
 Inactive particles skip the MPM step and act as supporting particles that provide boundary conditions for the active particles.
 
@@ -36,17 +39,26 @@ Inactive particles skip the MPM step and act as supporting particles that provid
 We simulate robot dynamics on granular terrain by coupling a rigid-body solver (MuJoCo Warp~\cite{mjwarp2025}) and an MPM solver, which exchange states and forces in every physics step.
 We use lagged proxy coupling, in which selected bodies, such as the robot feet and interacting objects, appear in MPM as proxy colliders that take their pose and velocity from MuJoCo Warp.
 In each physics step, MuJoCo Warp first computes the body states under the contact wrenches from the previous MPM solution.
-MPM then advances the particles in contact with the proxy colliders.
-This step returns the new particle states and the contact wrench on each body, which MuJoCo Warp applies in the next physics step.
+% MPM then advances the particles in contact with the proxy colliders.
+% This step returns the new particle states and the contact wrench on each body, which MuJoCo Warp applies in the next physics step.
+MPM then advances the particles in contact with the proxy colliders and returns the contact wrench on each body, which MuJoCo Warp applies in the next physics step.
 
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\linewidth]{figures/t1_history.pdf}
-    \vspace{-7mm}
+    % Previous figure and caption (height maps after the second lap):
+    % \includegraphics[width=\linewidth]{figures/t1_history.pdf}
+    % \vspace{-7mm}
+    % \textbf{Terrain history.}
+    % Terrain height after the second lap of the box, relative to the settled surface of each mode, with sleeping off. \Ye{this figure is not easy to understand. Is this for the tabletop manipulation task? Why does it have a batterfly shape? What info do you want to deliver across the 3 figures?}
+    \includegraphics[width=\linewidth]{figures/t1_history_force.pdf}
+    \vspace{-6mm}
     \caption{
-        \textbf{Terrain history.}
-        Terrain height after the second lap of the box, relative to the settled surface of each mode, with sleeping off. \Ye{this figure is not easy to understand. Is this for the tabletop manipulation task? Why does it have a batterfly shape? What info do you want to deliver across the 3 figures?}
+        \textbf{Effect of the tile cache.}
+        \Ye{this figure is not easy to understand. Is this for the tabletop manipulation task? Why does it have a batterfly shape? What info do you want to deliver across the 3 figures?}
+        A rigid body is dragged through sand for two laps along the same closed path. Drag force on the box (left) and cross-section of the track after the first lap (right).
+        \junnosuke{Mainly wanted to tell shape is preserved thanks to tile cache. But, I think that is trivial and can be explained in text.}
+        % \junnosuke{TODO: draft figure from one run per mode, with new cache tiles not settled beforehand. To be replaced by repeated runs with settled tiles, where the force with the cache is higher than in full MPM.}
     }
     \label{fig:t1_history}
     \vspace{-3mm}
@@ -55,19 +67,23 @@ This step returns the new particle states and the contact wrench on each body, w
 % B. RL tasks
 \subsection{Reinforcement Learning on Granular Terrain}
 \label{sec:env_design}
-We train reinforcement learning policies across diverse tasks to demonstrate that our framework generalizes to diverse environments.
-These tasks cover (1) walking, (2) soil manipulation, and (3) object transport.
-We treat each task as a Markov decision process and train policies with proximal policy optimization (PPO)~\cite{ppo}.
-For the legged tasks, we use an asymmetric actor and critic~\cite{pinto2018asymmetric}, each a three-layer MLP with hidden sizes of (512, 256, 128) and ELU activations, and train on NVIDIA L40S GPUs with up to 2,560 parallel environments.
+% We train reinforcement learning policies across diverse tasks to demonstrate that our framework generalizes to diverse environments.
+% These tasks cover (1) walking, (2) soil manipulation, and (3) object transport.
+% We treat each task as a Markov decision process and train policies with proximal policy optimization (PPO)~\cite{ppo}.
+We train policies for (1) walking, (2) soil manipulation, and (3) object transport with proximal policy optimization (PPO)~\cite{ppo}.
+% For the legged tasks, we use an asymmetric actor and critic~\cite{pinto2018asymmetric}, each a three-layer MLP with hidden sizes of (512, 256, 128) and ELU activations, and train on NVIDIA L40S GPUs with up to 2,560 parallel environments.
+For the legged tasks, we use an asymmetric actor and critic~\cite{pinto2018asymmetric}, each a three-layer MLP with hidden sizes of (512, 256, 128) and ELU activations.
 
 \textbf{Humanoid Rough-Terrain Locomotion:}
-For the locomotion task, we train floating-base linear and angular velocity tracking policies for the Unitree G1 humanoid.
+% For the locomotion task, we train floating-base linear and angular velocity tracking policies for the Unitree G1 humanoid.
+We train floating-base linear and angular velocity tracking policies for the Unitree G1 humanoid.
 The actor observes a 10-step history of proprioception, including IMU and joint states, the previous action, and the velocity command.
-The critic additionally receives the base linear velocity, foot heights and contact states, and the material parameters of MPM.
+The critic additionally receives the base linear velocity, foot heights and contact states.
 The action is the desired joint position offset from a nominal position, which a joint-space PD controller tracks.
 The reward function consists of task rewards for velocity command tracking and regularization penalties, such as joint position deviation and stance foot orientation.
 At episode termination, we randomize the sand friction ($0.3 \sim 0.9$), grain density ($1000 \sim 3000\mathrm{~kg/m^3}$), Young's modulus ($10^7 \sim 10^9 \mathrm{~Pa}$), and yield pressure ($10^8 \sim 10^9 \mathrm{~Pa}$).
-To enhance the robustness of the policy, we further apply random perturbations to the floating base of the robot and randomize the IMU roll and pitch angle error, joint PD gains, foot friction, and torso mass.
+% To enhance the robustness of the policy, we further apply random perturbations to the floating base of the robot and randomize the IMU roll and pitch angle error, joint PD gains, foot friction, and torso mass.
+We further apply random perturbations to the floating base of the robot and randomize the IMU roll and pitch angle error, joint PD gains, foot friction, and torso mass.
 
 % \textbf{Soil Manipulation:}
 % A UR10 manipulator pushes granular material into a bin with a paddle.
@@ -75,13 +91,13 @@ To enhance the robustness of the policy, we further apply random perturbations t
 % \junnosuke{TODO: Max}
 
 \textbf{Goal-Conditioned Sand Shaping:}
-A Franka Panda uses a rounded pusher to excavate and deposit sand on a $56\times70$~cm tabletop (Fig.~\ref{fig:teaser}).
+A Franka Panda uses a rounded end-effector tool to excavate and deposit sand on a $56\times70$~cm tabletop (Fig.~\ref{fig:teaser}).
 The goal is a sequence of surface heightmaps on the same bed. Each target adds a cut and a pile while retaining the geometry of earlier strokes (Fig.~\ref{fig:franka_patterns}).
-We generate targets by rotating, translating or combining strokes measured in full MPM.
-The policy observes the arm state, tool pose, previous action and two $28\times32$ heightmaps. One gives the measured surface relative to the preceding target (the flat bed for the first stroke). The other gives the height error relative to the current target.
+We generate targets by rotating, translating, or combining strokes measured in full MPM.
+The policy observes the arm state, tool pose, previous action, and two $28\times32$ heightmaps. One gives the measured surface relative to the preceding target (the flat bed for the first stroke). The other gives the height error relative to the current target.
 It commands position offsets for all seven arm joints.
 The reward measures progress separately in the excavation and deposition regions and penalizes changes to the surrounding surface.
-To advance, the arm must reduce both errors by half of the requested height change, preserve earlier strokes and withdraw the tool from the settled surface.
+To advance \revised{to next target}, the arm must reduce both errors by half of the requested height change, preserve earlier strokes, and withdraw the tool from the settled surface.
 Training episodes start on a flat bed or from a physical snapshot of an unfinished stroke.
 
 \begin{figure}[t]
@@ -92,7 +108,9 @@ Training episodes start on a flat bed or from a physical snapshot of an unfinish
         The first three maps show successive targets on one bed.
         The fourth is a random target for a flat-bed start. Each map spans the same $56\times70$~cm tray. 
         Blue denotes excavation and orange denotes deposition.
-        \junnosuke{Can we add this stage target to fig1 franka rendering? Like add small box frame that franka tracks. \Ye{this figure is also difficult to understand. What should the reader look at? What staged manipulation means? there is no text talking about stage. Can you explain a bit more about what excavation and deposition refers to.}}
+        \junnosuke{Can we add this stage target to fig1 franka rendering? Like add small box frame that franka tracks.}
+        \Ye{this figure is also difficult to understand. What should the reader look at? What staged manipulation means? there is no text talking about stage. Can you explain a bit more about what excavation and deposition refers to.}
+        \junnosuke{Agree, this can be explained in the texts.}
     }
     \vspace{-5mm}
     \label{fig:franka_patterns}
@@ -101,7 +119,8 @@ Training episodes start on a flat bed or from a physical snapshot of an unfinish
 \textbf{Object Transport:}
 We extend the humanoid locomotion task to object transport, where the robot pulls a rigid object with a mass of up to $15\mathrm{~kg}$.
 The object is attached to the pelvis link by a tether, which we simulate as a virtual spring-damper force.
-Both the actor and the critic have the same observation and action spaces as in the locomotion task, and we initialize the policy from the pretrained locomotion policy.
+% Both the actor and the critic have the same observation and action spaces as in the locomotion task, and we initialize the policy from the pretrained locomotion policy.
+The observation and action spaces are the same as in the locomotion task, and we initialize the policy from the pretrained locomotion policy.
 For efficient exploration, we apply a success-driven object mass curriculum, in which the mass increases with the success rate of the current policy.
 
 % C. Particle NeRD
