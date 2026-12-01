@@ -13,13 +13,13 @@
     \item \textbf{Q1:} How is MPM beneficial for policy learning?
     \item \textbf{Q2:} Is MPM accurate compared to the discrete element method (DEM)?
     \item \textbf{Q3:} Does streaming MPM bound the compute cost and memory usage as the terrain and the number of environments grow?
-    \item \textbf{Q4:} Does the pipeline transfer to hardware?
+    \item \textbf{Q4:} Does the policy transfer to hardware?
 \end{itemize}
 
 \mayank{TODO: Tease these as early results and add what questions you want to investigate thoroughly. So it is clear from the start.}
 \junnosukereply{Let me know what you think.}
 \revised{
-    Our early results show that (Q1) the policy trained on MPM stays stable on steeper slopes and softer material and transports an object over a wider range of sand than the policies trained with rigid or RFT contact, (Q2) MPM reproduces the surface deformation of DEM within 12 to 23\%, (Q3) streaming MPM keeps the memory and step time independent of the terrain size and runs 16 times more environments per GPU, and (Q4) the trained policies walk on a flat granular testbed and a $10^\circ$ slope on hardware.
+    Our early results show that (Q1) the policy trained with MPM follows velocity commands more closely on soft material and transports heavier objects than the policies trained with MJWarp and RFT, (Q2) MPM produces a surface deformation similar to that of DEM while its forces differ more, (Q3) streaming MPM keeps the memory and step time independent of the terrain size and runs 16 times more environments per GPU, and (Q4) the trained policies walk on a flat granular testbed and a $10^\circ$ slope on hardware.
     Throughout the paper, we investigate when MPM is useful for policy training and when it is not, and what it unlocks that reduced-order models cannot.
 }
 
@@ -54,20 +54,38 @@ For the legged tasks, we use both the coupled MPM and MuJoCo Warp solver and MuJ
 % We train the policies on NVIDIA L40S GPUs with the domain randomization of Sec.~\ref{sec:env_design}.
 \mayank{Specify more the number of gpus used, learning iterations, and training time.}
 \junnosukereply{Added.}
-\revision{We generate the terrain mesh with the built-in terrain generator of IsaacLab and randomize the density and friction of the material.}
-\revised{We generate the rough terrain mesh with the built-in terrain generator of IsaacLab.}
+% \revision{We generate the terrain mesh with the built-in terrain generator of IsaacLab and randomize the density and friction of the material.}
+% \revised{We generate the rough terrain mesh with the built-in terrain generator of IsaacLab.}
 
 % A-1. Generalization to Steeper Slopes
 \subsubsection{Locomotion on Steeper Slopes and Softer Material}
 \label{sec:locomotion}
 
-\textbf{The MPM policy stays stable on steeper slopes and softer material.}
-On a $30^\circ$ slope of firm sand ($\rho=1800$~kg/m$^3$, $\mu=0.80$), the success rate is 100\% for MPM, 30\% for RFT, and 0\% for MJWarp (Fig.~\ref{fig:t3_walk}).
-A steeper slope makes more sand flow downhill under the loaded foot, and the sand under the sole of the MPM policy moves 20 to 40\% less than under that of policy-trained with RFT (Insets in Fig.~\ref{fig:t3_sole}).
-MJWarp only based policy holds its sole steeply toes-down (Fig.~\ref{fig:t3_sole}), so the sand under its foot flows and the robot collapses or falls forward.
-The same trend is observed on level ground with softer material: more sand leaves from under the sole, and the success rate of MJWarp drops to 0\% on loose sand ($\rho=640$~kg/m$^3$, $\mu=0.73$), whereas RFT and MPM keep 100\% on every material (Fig.~\ref{fig:t3_walk}).
-Although the MPM and RFT policies show no major difference in gait style, the MPM policy stays stable on steeper slopes and tracks the commanded velocity more accurately on every material, which suggests that it has learned a more robust control under the same gait.
-\junnosuke{TODO: look more detail into joint level to figure out MPM and RFT difference.}
+% \revision{
+%     \textbf{The MPM policy stays stable on steeper slopes and softer material.}
+%     On a $30^\circ$ slope of firm sand ($\rho=1800$~kg/m$^3$, $\mu=0.80$), the success rate is 100\% for MPM, 30\% for RFT, and 0\% for MJWarp (Fig.~\ref{fig:t3_walk}).
+%     A steeper slope makes more sand flow downhill under the loaded foot, and the sand under the sole of the MPM policy moves 20 to 40\% less than under that of policy-trained with RFT (Insets in Fig.~\ref{fig:t3_sole}).
+% }
+\textbf{The MPM policy follows the commanded velocity more closely than the RFT policy on soft material.}
+% flow: (1) forward walking on slope, (2) forward walking on flat, but softer ground, (3) Lateral command (firm and soft ground)
+We first evaluate forward walking on slopes, where the RFT and MPM policies succeed in every trial up to $25^\circ$, whereas the MJWarp policy fails in every trial from $25^\circ$ (Fig.~\ref{fig:t3_walk}, top).
+MJWarp policy holds its sole steeply toes-down (Fig.~\ref{fig:t3_sole}, left), so the sand under its foot flows and the robot collapses or falls forward.
+The same trend is observed in forward walking on flat ground with softer material, where the MJWarp policy fails in every trial on the two softest materials, whereas the RFT and MPM policies succeed in every trial (Fig.~\ref{fig:t3_walk}, bottom).
+The RFT and MPM policies thus perform similarly in forward walking, which suggests that the flow of the material has a minor effect on forward walking.
+Under a lateral command, however, the MPM policy tracks the commanded velocity more closely, with 40 to 70\% of the velocity error of the RFT policy on every material (Fig.~\ref{fig:t3_walk}, bottom).
+This gap widens as the material softens.
+Moreover, the RFT policy rolls the leading edge of its foot down as the material softens, by $15^\circ$ on the softest material, whereas the MPM policy keeps it up on every material (Fig.~\ref{fig:t3_sole}, right).
+Therefore, the RFT policy suffices for forward walking, and the MPM policy adds closer velocity tracking, most notably under the lateral command.
+% Previous version of this paragraph:
+% \textbf{The MPM policy follows the commanded velocity more closely on soft material.}
+% In forward walking, the RFT and MPM policies succeed in 100\% of the trials up to a $25^\circ$ slope and on every ground material, whereas the MJWarp policy fails from $25^\circ$ and on the two softest materials (Fig.~\ref{fig:t3_walk}).
+% MJWarp policy holds its sole steeply toes-down (Fig.~\ref{fig:t3_sole}), so the sand under its foot flows and the robot collapses or falls forward.
+% The same trend is observed on flat ground with softer material: more sand leaves from under the sole, and the success rate of MJWarp drops to 0\% on loose sand ($\rho=640$~kg/m$^3$, $\mu=0.73$), whereas RFT and MPM keep 100\% on every material (Fig.~\ref{fig:t3_walk}).
+% Although the MPM and RFT policies show no major difference in gait style, the MPM policy stays stable on steeper slopes and tracks the commanded velocity more accurately on every material, which suggests that it has learned a more robust control under the same gait.
+% On level ground, the success rate of the MJWarp policy drops to 0\% on the two softest materials, whereas the RFT and MPM policies keep 100\% on every material (Fig.~\ref{fig:t3_walk}).
+% Under a lateral command, the velocity error of the MPM policy is 40 to 70\% of that of the RFT policy on every material, and the gap widens as the material softens (Fig.~\ref{fig:t3_walk}).
+% The RFT policy rolls the leading edge of its foot down into the sand as the material softens, by $15^\circ$ on the softest material, whereas the MPM policy keeps the leading edge up on every material (Fig.~\ref{fig:t3_sole}).
+% The RFT policy is thus sufficient to keep the robot walking forward, and the MPM policy adds closer velocity tracking where the material yields.
 
 % The walking table (tab:t3_walk) that replaced this figure for a while is kept, unused, in sections/unused_t3_walk_table.tex.
 \begin{figure}[t]
@@ -76,16 +94,14 @@ Although the MPM and RFT policies show no major difference in gait style, the MP
     \figureortodo{figures/t3_walk_performance.pdf}
     \caption{
         \textbf{Locomotion on slopes (top) and ground materials (bottom).}
-        Success rate, forward velocity error, and lateral velocity error of the policies trained with MJWarp, RFT, and MPM.
-        A missing point means that every trial falls. 
+        Success rate (a trial fails if the robot falls) and velocity error under the forward and the lateral command, for the policies trained with MJWarp, RFT, and MPM.
+        A missing point means that no trial ends with the robot standing.
         \mayank{Maybe going beyond 30 to see when MPM breaks? Also interesting that for downhill it doesn't matter too much. Maybe explain that too in text.}
         \junnosuke{TODO: maybe only show until +-30deg. Also, make sure bad peformance during descending does not come from policy not tuned enough.}
     }
     \label{fig:t3_walk}
     % \vspace{-3mm}
 \end{figure}
-
-% C-2. Generalization to Out-of-Distribution Materials (merged into the paragraph above)
 
 \begin{figure}[t]
     \centering
@@ -130,15 +146,24 @@ The stored surface thus serves both as feedback for the next stroke and as the g
 % * We do not need Table I, just explain in text.
 % * Replace fig 7 with tension force, torso pitch angle relationship with different level of material stiffness (fig30 left). But use line with o marker. *
 % * Mention that rigid/RFT policy fails to even stand stable on MPM. This goes against locomotion result where all policies suceed in walking. We inspect object disturbance magnifies model mismatch and causes instability right away.
-\textbf{The MPM policy transports the object on a wider range of granular terrain.}
-The task focuses on towing a 15~kg cube by pulling a tether at a commanded velocity over varying sand stiffness.
-The MPM policy succeeds in 100\% of the trials on every material set, whereas the RFT policy succeeds in 6\% and the MJWarp policy fails to maintain balance.
-We attribute this success to the larger resistive force that MPM provides: at the same object speed, the force on the object is 1.7 times that on RFT sand and twice that on rigid ground.
+% \revision{
+%     \textbf{The MPM policy transports the object on a wider range of granular terrain.}
+%     The task focuses on towing a 15~kg cube by pulling a tether at a commanded velocity over varying sand stiffness.
+%     The MPM policy succeeds in 100\% of the trials on every material set, whereas the RFT policy succeeds in 6\% and the MJWarp policy fails to maintain balance.
+%     We attribute this success to the larger resistive force that MPM provides: at the same object speed, the force on the object is 1.7 times that on RFT sand and twice that on rigid ground.
+% }
+\textbf{The MPM policy transports heavier objects.}
+The task focuses on towing an object of 2 to 15~kg by pulling a tether at a commanded velocity over varying sand stiffness.
+The MPM policy succeeds in 100\% of the trials at every mass, whereas the success rate of the RFT and MJWarp policies drops from 8~kg and reaches 0\% at 15~kg (Fig.~\ref{fig:t3_tow}, left).
+A heavier object requires a larger tether tension, and the tension of the RFT and MJWarp policies saturates near 45~N, whereas that of the MPM policy rises to 92~N (Fig.~\ref{fig:t3_tow}, center).
+As the tension increases, the MPM policy moves its pelvis further ahead of the stance foot, from 6 to 21~cm, and keeps walking, whereas the RFT and MJWarp policies step in place (Fig.~\ref{fig:t3_tow}, right).
 % \junnosuke{show the evidence. you can show fig29 of website, but just with MPM policy's rollout on different terrain solver. for each solver, you can draw min to max range of tension force under changed terrain paramters. Just to show the range of forces each solver can provide. Draw on single canvas.}
-As the object penetrates deeper and the tension force increases, the MPM policy leans its torso further forward to counteract the force from the object, from $8.5^\circ$ on rigid ground to 15 to $20^\circ$ on sand (Fig.~\ref{fig:t3_tow}).
-This behavior is emergent, and the baseline policies do not need to lean as much because the force required to pull the object in their training is smaller.
-The RFT and MJWarp policies fail to even stay upright on MPM sand, in contrast to the locomotion result. 
-The RFT policy walks on the stiffer sands without the object, but the object load magnifies the model mismatch and destabilizes it right away.
+% \revision{
+%     As the object penetrates deeper and the tension force increases, the MPM policy leans its torso further forward to counteract the force from the object, from $8.5^\circ$ on rigid ground to 15 to $20^\circ$ on sand (Fig.~\ref{fig:t3_tow}).
+%     This behavior is emergent, and the baseline policies do not need to lean as much because the force required to pull the object in their training is smaller.
+%     The RFT and MJWarp policies fail to even stay upright on MPM sand, in contrast to the locomotion result.
+%     The RFT policy walks on the stiffer sands without the object, but the object load magnifies the model mismatch and destabilizes it right away.
+% }
 
 \begin{figure}[t]
     \centering
@@ -191,6 +216,7 @@ This section details MPM's simulation accuracy compared to discrete element meth
 
 % B-1. Physics accuracy of MPM compared to DEM/Hardware
 \subsubsection{Physics Accuracy of MPM}
+\junnosuke{We probably need to cut this section as we do not have benefitial details coming from this analysis.}
 \revision{To answer Q1, we move a single rigid body through loose sand in MPM and DEM~\cite{zhang_2024_deme} with matched bulk density, and compare the penetration, deformation, and dispersion of the sand (Fig.~\ref{fig:t8_dem}).} \mayank{TODO: explain what parameters you tuned for this and how.}
 \revised{
     To answer Q2, we move a single rigid body ($0.2\times0.2\times0.1$~m) through loose sand in four ways (horizontal push, push down, push up, and twist) in MPM and DEM~\cite{zhang_2024_deme} with matched bulk density.
@@ -203,8 +229,8 @@ This section details MPM's simulation accuracy compared to discrete element meth
     The sand displacement differs more, by 27 to 62\%.
 }
 \revised{
-    MPM produces a deformation pattern similar to that of DEM, with a close trench depth and rim height across the four motions.
-    The force agrees less. It is close to DEM in the horizontal push, but MPM resists the downward push more and the twist less.
+    MPM produces a deformation pattern similar to that of DEM, with a close rim height across the four motions and a shallower trench.
+    The force agrees less. It is close to DEM in the horizontal push, but MPM resists the downward push more.
 }
 For policy training, we use a coarser grid (3~cm voxel instead of 1~cm), which trades simulation accuracy for the simulation speed that large-scale training requires.
 \revision{With this coarser grid, the drag force on the object agrees with DEM within about 10\%.} 
@@ -314,18 +340,97 @@ In distributed training we keep the same tool patch and reserve 300,000 slots pe
 % C. Policy Transfer across Embodiments and Tasks
 \subsection{Hardware Experiments}
 \label{sec:hardware}
-We deploy the trained policies on a Unitree G1 humanoid robot to validate our approach in the real world.
-The policy outputs joint position targets at 50~Hz, which are sent to the low-level PD controller of the robot.
-We test the policies on a granular testbed filled with regolith simulant, placed on a tiltable trailer that sets the slope angle.
-\junnosuke{TODO: simulant, testbed dimensions, and sand depth.}
-% \junnosuke{TODO (sim-to-sim transfer): each deployed policy evaluated in a simulator other than the one it was trained in, before hardware. -- MM: what's the benefit of saying that?}
+% \revision{
+%     We deploy the trained policies on a Unitree G1 humanoid robot to validate our approach in the real world.
+%     The policy outputs joint position targets at 50~Hz, which are sent to the low-level PD controller of the robot.
+%     We test the policies on a granular testbed filled with regolith simulant, placed on a tiltable trailer that sets the slope angle.
+% }
+To answer Q4, we deploy the walking policies on a Unitree G1 humanoid, where each policy outputs joint position targets at 50~Hz which is tracked by the low-level PD controller.
+The testbed is 3~m long and filled with regolith simulant to a depth of 12~cm, and a tiltable trailer sets its slope angle (Fig.~\ref{fig:teaser}, bottom right).
 
 % (2) Sim-to-real transfer: G1 on real sand.
-To answer Q4, we deploy the three walking policies on hardware, and all three traverse the flat testbed and a $10^\circ$ slope without failure.
-\junnosuke{TODO (sim-to-real transfer): the $20^\circ$ slope is not run yet. Also number of trials per policy, object towing on hardware, and the hardware figure.}
+% \revision{To answer Q4, we deploy the three walking policies on hardware, and all three traverse the flat testbed and a $10^\circ$ slope without failure.}
+All policies traverse the flat testbed and a $10^\circ$ slope.
+The hardware results agree with the simulation, where the MPM policy tracks the linear velocity command most closely, followed by the RFT policy and then the MJWarp policy (Table~\ref{tab:hw_tracking}).
+The lateral velocity error of the MPM policy is 25 to 37\% lower than that of the RFT policy and 42 to 44\% lower than that of the MJWarp policy.
+The indoor testbed, however, is limited in preparing challenging terrain shapes and softer, flowing material.
+Future experiments will therefore take place in a natural outdoor environment, such as a sand dune field (Fig.~\ref{fig:dune}), to test our hypothesis properly.
+% \junnosuke{TODO: number of trials per policy.}
+
+\begin{table}[t]
+    \centering
+    \caption{Root mean square velocity tracking error from the hardware experiments ($v_x$ and $v_y$ in m/s, $\omega_z$ in rad/s).}
+    \label{tab:hw_tracking}
+    \footnotesize
+    \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        & \multicolumn{3}{c}{Flat} & \multicolumn{3}{c}{$10^\circ$ slope} \\
+        \cmidrule(lr){2-4}\cmidrule(l){5-7}
+        Policy & $v_x$ & $v_y$ & $\omega_z$ & $v_x$ & $v_y$ & $\omega_z$ \\
+        \midrule
+        MJWarp & 0.134 & 0.072 & 0.085 & 0.299 & 0.238 & 0.102 \\
+        RFT & 0.106 & 0.063 & \textbf{0.064} & 0.284 & 0.183 & \textbf{0.076} \\
+        MPM & \textbf{0.093} & \textbf{0.040} & 0.118 & \textbf{0.262} & \textbf{0.138} & 0.134 \\
+        % Particle NeRD & \textbf{0.091} & 0.054 & 0.097 & \textbf{0.258} & 0.150 & 0.100 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 \mayank{Although you haven't tested, you can put image of the sand dune field scenario where you want to test it properly.}
+\junnosukereply{Added, but wondering if texts are enough.}
+
+\begin{figure}[t]
+    \centering
+    \figureortodo{figures/dune_field.jpg}
+    \caption{
+        \textbf{Planned outdoor test site.}
+        A natural sand dune field with curved crests and long slopes of varying steepness, up to slip faces at the angle of repose.
+        The terrain consists of loose, dry, wind-blown sand with surface ripples.
+        % \junnosuke{TODO: image credit and licence.}
+    }
+    \label{fig:dune}
+    \vspace{-3mm}
+\end{figure}
 
 
 % D. Particle NeRD
 \subsection{Particle NeRD}
-\junnosuke{TODO: sim-to-sim transfer, and sim-to-real transfer on rough terrain locomotion.}
+\junnosuke{
+    TODO: Finalize the results. 
+    One way coupling looked ok with NeRD. 
+    Problem was two-way coupling, so I am training force head instead of heuristic impulse solver. This seems effective.
+    }
+\textbf{Particle NeRD stays within centimeters of MPM and steps 3 times faster.}
+We compare the particle positions of Particle NeRD against MPM while the network runs on its own predictions (Table~\ref{tab:nerd_accuracy}).
+For the motions of an object, the mean error stays below 3~mm after 1~s and below 1.2~cm after 4~s, at a particle spacing of 3.2~cm.
+The error is largest for a falling block of sand, at about 4~cm.
+The force on a slowly pushed object is 3.5 to 5.8 times lower than in MPM.
+One simulation step is 3 times faster with Particle NeRD than with MPM, and the sand update alone is 4 times faster.
+
+\textbf{A policy trained with Particle NeRD transfers to MPM.}
+We train the walking policy with Particle NeRD in place of MPM and evaluate it in MPM.
+It reaches the goal in 100\% of the trials on five flat ground materials, as the policies trained on MPM do.
+It tracks the commanded speed worse than the policies trained on MPM, by 8 to 15\% of the command.
+On slopes from $-30^\circ$ to $+30^\circ$, it reaches the goal in at least 95\% of the trials, whereas the MJWarp policy fails from $+25^\circ$.
+
+% \begin{table}[t]
+%     \centering
+%     \caption{
+%         Mean particle position error of Particle NeRD against MPM [mm], 1~s and 4~s after the start of the interaction.
+%         }
+%     \label{tab:nerd_accuracy}
+%     \footnotesize
+%     \begin{tabular}{@{}lcc@{}}
+%         \toprule
+%         Motion & 1~s & 4~s \\
+%         \midrule
+%         Lateral push & 2.8 & 11.2 \\
+%         Vertical push and pull & 2.3 & 4.6 \\
+%         Dropped or thrown object & 1.0 & 2.7 \\
+%         Resting object & 0.7 & 2.6 \\
+%         Resting sand & 0.7 & 2.7 \\
+%         Falling sand & 40.2 & 40.4 \\
+%         \bottomrule
+%     \end{tabular}
+% \end{table}
+
+\junnosuke{TODO: sim-to-real transfer of the policy trained with Particle NeRD on rough terrain locomotion.}

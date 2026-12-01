@@ -45,13 +45,16 @@ Thus, merely simulating the entire terrain with MPM requires millions of particl
 % We build our work on top of mixed MPM~\cite{daviet2026mixedmpm} for its ability to simulate diverse elastoplastic materials.
 % We introduce streaming MPM, which simulates only the terrain around the robot and its interacting objects to scale MPM to large terrains.
 To this end, we introduce streaming MPM, which is built upon mixed MPM~\cite{daviet2026mixedmpm} and simulates only the terrain around the target bodies to scale to large terrains.
-% \junnosuke{We probably need to talk about NeRD somewhere, but let me skip for now.}
-To further reduce simulation cost, we propose Particle NeRD, a neural surrogate model that predicts particle displacement from particle history and collider motion, and recovers the rigid-body reaction wrench analytically.
 With this framework, we study when MPM is useful for robot learning and when it is not.
 % We compare policies trained with rigid contact, a reduced-order force model, and MPM on locomotion and object transport, train a sand manipulation policy that only particle simulation supports, and deploy the walking policies on hardware.
 Specifically, we evaluate humanoid rough-terrain walking, soil manipulation, and object transport.
 % For walking and object transport, we compare policies trained with rigid contact, a reduced-order force model, and MPM, and we deploy the walking policies on hardware.
 % Soil manipulation is a task that only particle simulation supports.
+
+% NeRD
+To further reduce simulation cost, we propose Particle Neural Robot Dynamics (Particle NeRD), a neural surrogate model that predicts particle displacement from particle history and object-particle contact information, and recovers the rigid-body reaction wrench analytically.
+Our interest is whether this surrogate predicts particle motion accurately enough to help policy learning.
+We report its accuracy against MPM, the simulation speed-up it brings, and whether a policy trained on it transfers to the reference MPM simulator and to hardware.
 
 In summary, our key contributions are: 
 % \begin{itemize}
@@ -71,6 +74,8 @@ In summary, our key contributions are:
     \item Evaluation of MPM's accuracy and streaming mechanism which makes it tractable for policy learning on unbounded terrain and larger parallel environments.
     % \item Demonstration that the whole pipeline works for multiple tasks and transfers from simulation to hardware.
     \item Hardware deployment of the walking policies on the Unitree G1 humanoid on granular terrain.
-    \item Particle neural robot dynamics (particle NeRD), a neural surrogate which further speeds up policy training \revised{X} times.
-    \item \junnosuke{Give full paper story about NeRD scope.}
+    % \item Particle neural robot dynamics (particle NeRD), a neural surrogate which further speeds up policy training \revised{X} times.
+    % \item Particle neural robot dynamics (particle NeRD), a neural surrogate which further speeds up the simulation \revised{3} times.
+    \item Particle NeRD which further speeds up the simulation 3 times, evaluated for accuracy against MPM and for policy transfer to MPM and to hardware.
+    % \item \junnosuke{Give full paper story about NeRD scope.}
 \end{itemize}

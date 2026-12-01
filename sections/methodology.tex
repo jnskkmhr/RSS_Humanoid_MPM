@@ -55,13 +55,12 @@ This step returns the new particle states and the contact wrench on each body, w
 % B. RL tasks
 \subsection{Reinforcement Learning on Granular Terrain}
 \label{sec:env_design}
-\junnosuke{TODO: make this section bit more concise and informative at the same time.}
 We train reinforcement learning policies across diverse tasks to demonstrate that our framework generalizes to diverse environments.
 These tasks cover (1) walking, (2) soil manipulation, and (3) object transport.
 We treat each task as a Markov decision process and train policies with proximal policy optimization (PPO)~\cite{ppo}.
 For the legged tasks, we use an asymmetric actor and critic~\cite{pinto2018asymmetric}, each a three-layer MLP with hidden sizes of (512, 256, 128) and ELU activations, and train on NVIDIA L40S GPUs with up to 2,560 parallel environments.
 
-\textbf{Bipedal Locomotion:}
+\textbf{Humanoid Rough-Terrain Locomotion:}
 For the locomotion task, we train floating-base linear and angular velocity tracking policies for the Unitree G1 humanoid.
 The actor observes a 10-step history of proprioception, including IMU and joint states, the previous action, and the velocity command.
 The critic additionally receives the base linear velocity, foot heights and contact states, and the material parameters of MPM.
@@ -93,8 +92,9 @@ Training episodes start on a flat bed or from a physical snapshot of an unfinish
         The first three maps show successive targets on one bed.
         The fourth is a random target for a flat-bed start. Each map spans the same $56\times70$~cm tray. 
         Blue denotes excavation and orange denotes deposition.
-        \junnosuke{Can we add this stage target to fig1 franka rendering? Like add small box frame.}
+        \junnosuke{Can we add this stage target to fig1 franka rendering? Like add small box frame that franka tracks.}
     }
+    \vspace{-5mm}
     \label{fig:franka_patterns}
 \end{figure}
 
@@ -106,8 +106,16 @@ For efficient exploration, we apply a success-driven object mass curriculum, in 
 
 % C. Particle NeRD
 \subsection{Particle NeRD}
-\junnosuke{TODO: cut into quater or half page.} \\
-% \label{sec:particle_nerd}
+\label{sec:particle_nerd}
+To further reduce the per-step cost, we introduce Particle NeRD, a neural surrogate that replaces only the MPM update while keeping the rigid-body solver and the solver coupling.
+Given the 3-step position history of the particles and the collider states (signed distance, surface normal, and relative surface velocity of each particle-collider pair), a Transolver~\cite{transolver} predicts the position and velocity of each particle at the next step.
+A particle impulse solver then computes the material reaction wrench on each coupled body from the predicted particle velocities.
+To avoid evaluating tens of thousands of particles, which does not scale well, the network evaluates only the active particles near the colliders and sparse background samples that represent the inactive particles.
+We train the network on MPM simulations of object interactions with fixed material parameters.
+To improve the long-horizon particle prediction, we recurrently feed the network its own predictions over a window of up to 0.5~s during training.
+
+% \junnosuke{TODO: cut into quater or half page.} \\
+% Earlier, longer version of this subsection, kept for reference:
 % Streaming MPM makes the simulation cost independent of the terrain size, which leaves the numerical solve for the particles in the pool as the remaining cost of each physics step.
 % To reduce this per-step cost and further accelerate policy training, we introduce Particle NeRD, a learned neural surrogate of MPM.
 % Our key design choice is to replace only the one-way coupled MPM with a neural surrogate, while keeping the rigid-body dynamics solver and the solver coupling interface.
