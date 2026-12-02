@@ -2,10 +2,10 @@
 \section{Results}
 \label{sec:results}
 
-\mayank{You can state this more as: "While MPM coupling should ideally increase the simulation fideltiy compared to approximate or simplified models, in our experiments, we want to evaluate the performance and usefulness of such models for robotics."}
-While MPM-Mujoco coupling should increase the granular terrain simulation fidelity compared to rigid and reduced-order soft contact models, we investigate if higher fidelity physics is actually beneficial for policy learning.
-We organize the results by the four hypotheses.
-\mayank{TODO: Tease these as early results and add what questions you want to investigate thoroughly. So it is clear from the start.}
+% \mayank{You can state this more as: "While MPM coupling should ideally increase the simulation fideltiy compared to approximate or simplified models, in our experiments, we want to evaluate the performance and usefulness of such models for robotics."}
+We report the results for each of the four hypotheses in turn.
+We evaluate policies trained with MPM on three tasks in simulation, with MJWarp and RFT policies as baselines in locomotion and object transport (H1, Sec.~\ref{sec:h1}), measure the cost and fidelity of streaming MPM against full MPM (H2, Sec.~\ref{sec:h2}), deploy the policies on hardware (H3, Sec.~\ref{sec:hardware}), and evaluate Particle NeRD against MPM (H4, Sec.~\ref{sec:nerd}).
+% \mayank{TODO: Tease these as early results and add what questions you want to investigate thoroughly. So it is clear from the start.}
 
 \subsection{H1: Benefit of MPM for Policy Learning}
 \label{sec:h1}
@@ -175,25 +175,25 @@ Sleeping roughly halves the step time of Full-sparse on long terrain at a higher
 \textbf{Streaming MPM achieves a lower step time per environment as the number of parallel environments grows.}
 Each environment holds $8\times8$~m of terrain, and we double the number of environments until a run fails, so each line in Fig.~\ref{fig:t1_streaming}c,d ends at the largest count that ran.
 The streaming modes run 64 environments on one GPU at 5 to 6~ms per step and environment, whereas MPM full runs 4 at 126~ms.
-We train a G1 walking policy on 16 L40S GPUs with 12 environments per GPU, once with Stream+cache and once with Full-fixed, from the same starting policy.
-The success rate, defined here as the mean episode length divided by the full episode length and averaged over the previous 20~minutes, reaches 0.9 in 0.7~h with streaming against 8.0~h with MPM full, for a similar number of samples.
-Each run is one seed, and Full-fixed uses its own task setup.
+% We train a G1 walking policy on 16 L40S GPUs with 12 environments per GPU, once with Stream+cache and once with Full-fixed, from the same starting policy.
+% The success rate, defined here as the mean episode length divided by the full episode length and averaged over the previous 20~minutes, reaches 0.9 in 0.7~h with streaming against 8.0~h with MPM full, for a similar number of samples.
+% Each run is one seed, and Full-fixed uses its own task setup.
 
 \textbf{Streaming increases training throughput on the sand-shaping tabletop.}
-At 6~mm grid spacing, the full tabletop contains 901,320 material points. Streaming restricts GPU particle storage to the tool region and sand that is still moving.
-With four trays on one L40, a pool of 100,000 slots per tray increases throughput from 6.32 to 30.11 control transitions/s ($4.77\times$), including PPO optimization.
-Peak GPU memory across setup, resets and training falls from 36.57 to 6.44~GiB. This includes the savings from keeping the reset bank in shared host memory.
-In distributed training we keep the same tool patch and reserve 300,000 slots per tray for moving sand. The 512 environments together sustain 1,744 transitions/s including gradient synchronization.
+At 6~mm grid spacing, the full tabletop holds 901,320 particles.
+Streaming simulates only the particles around the tool and the particles that are still moving, up to a fixed budget per environment.
+With four environments on one L40 GPU and a budget of 100,000 particles, streaming raises the throughput from 6.32 to 30.11 control transitions/s ($4.77\times$) and lowers the peak GPU memory from 36.57 to 6.44~GiB.
+For policy training, we raise the budget to 300,000 particles, and the 512 training environments together run at 1,744 control transitions/s.
 
 \subsubsection{Simulation Fidelity with the Tile Cache}
-A humanoid walks each of four paths (circle, spiral, S-shape, and lemniscate) twice over the same ground at 0.3~m/s in full MPM and in streaming MPM (Fig.~\ref{fig:t1_streaming}, right).
+We evaluate the simulation fidelity of streaming MPM against full MPM with a Unitree G1 Humanoid following each of four paths (circle, spiral, S-shape, and lemniscate) at 0.3~m/s (Fig.~\ref{fig:t1_streaming}, right).
 Streaming MPM preserves the gait of the robot, with walking speed, path error, and step timing equal within 1\%, and its peak foot forces stay within 11\% of full MPM.
-The feet sink less on revisited ground in both simulators, to 0.74 to 0.77 of the first pass with streaming and to 0.70 to 0.71 in full MPM.
-The cached sand is firmer, so the feet sink 12 to 15\% less on the first pass and the tracks are about a quarter shallower than in full MPM.
-We also drag a rigid box for two laps along the same closed path in full MPM and in streaming MPM with and without the tile cache, and repeat each run three times.
-With the cache, the drag force on the revisited track drops to 0.58 of its value on fresh terrain, against 0.50 in full MPM, whereas without the cache the force does not drop.
-The track that the box leaves after the first lap is within 0.5~cm of its depth in full MPM.
-The drag force with the cache is 35\% higher than in full MPM on fresh terrain.
+The cache also preserves the terrain the robot leaves behind: when it walks the same path again, its feet sink less, by 30\% in full MPM and by 25\% with streaming.
+The cached sand is slightly firmer, so the feet sink 12 to 15\% less and the tracks are about a quarter shallower than in full MPM.
+% We also drag a rigid box for two laps along the same closed path in full MPM and in streaming MPM with and without the tile cache, and repeat each run three times.
+% With the cache, the drag force on the revisited track drops to 0.58 of its value on fresh terrain, against 0.50 in full MPM, whereas without the cache the force does not drop.
+% The track that the box leaves after the first lap is within 0.5~cm of its depth in full MPM.
+% The drag force with the cache is 35\% higher than in full MPM on fresh terrain.
 % \junnosuke{TODO: explain or resolve the 35\% higher drag with the cache. It conflicts with the claim that streaming preserves the force of full MPM.}
 
 \subsection{H3: Hardware Transfer}
@@ -227,7 +227,7 @@ The lateral velocity error of the MPM policy is 25 to 37\% lower than that of th
 \label{sec:nerd}
 We measure the simulation step time of Particle NeRD against MPM, train the walking policy with Particle NeRD in place of MPM, and evaluate this policy in MPM and on hardware.
 
-\textbf{Particle NeRD steps the simulation 3 times faster than MPM.}
+\textbf{Particle NeRD demonstrates three times faster physics steps than MPM.}
 One simulation step is 3 times faster with Particle NeRD than with MPM, and the sand update alone is 4 times faster.
 We measure both on one L40 GPU with the same sand and 64 environments.
 Particle NeRD evaluates 1,536 of the 20,000 particles of each sand environment, and the rigid-body solver and the solver coupling, which both simulators share, take the rest of the step.

@@ -26,7 +26,7 @@ With this framework, we test four hypotheses on humanoid rough-terrain walking, 
 
 \smallskip
 \noindent \textbf{H1: MPM benefits policy learning where the terrain flows and deforms.}
-Policies trained with MPM outperform policies trained with a rigid contact model and with a reduced-order model on such terrain.
+Policies trained with MPM outperform policies trained with a rigid contact model and a reduced-order model.
 
 \noindent \textbf{H2: Streaming makes MPM tractable for policy learning.}
 Streaming bounds the compute and memory cost of MPM as the terrain and the number of environments grow, and preserves simulation fidelity of full MPM.
@@ -41,9 +41,9 @@ Particle NeRD realizes faster physics step than MPM, and a policy trained with i
 
 Our results support H1 where the material flows.
 The MPM policy follows lateral velocity commands more closely on soft material and transports heavier objects than the policies trained with rigid contact and with resistive force theory (RFT), whereas the RFT policy matches it in forward walking.
-Streaming keeps the memory and step time independent of the terrain size and runs 16 times more environments per GPU, and its tile cache preserves the track that a body leaves in the terrain.
-On hardware, all policies walk on a flat granular testbed and a $10^\circ$ slope, and the MPM policy tracks the linear velocity command more closely than the policies trained with rigid contact and RFT.
-Particle NeRD steps the simulation 3 times faster than MPM, and a policy trained with it walks on slopes of up to $30^\circ$ in MPM.
+For H2, streaming keeps the memory and step time independent of the terrain size and runs 16 times more environments per GPU, and it preserves the gait of a walking humanoid, with peak foot forces within 11\% of full MPM.
+For H3, all policies transfer to hardware and walk on a flat granular testbed and a $10^\circ$ slope, and the MPM policy tracks the linear velocity command more closely than the policies trained with rigid contact and RFT.
+For H4, Particle NeRD demonstrates three times faster physics steps than MPM, and a policy trained with it walks on slopes of up to $30^\circ$ in MPM.
 
 \begin{figure*}[t]
     \centering

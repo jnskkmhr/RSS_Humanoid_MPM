@@ -57,7 +57,7 @@ For the legged tasks, we use an asymmetric actor and critic~\cite{pinto2018asymm
 \noindent \textbf{(a) Locomotion.}
 The actor observes a 10-step history of proprioception, including IMU and joint states, the previous action, and the velocity command.
 The critic additionally receives the base linear velocity, foot heights and contact states.
-The action is the desired joint position offset from a nominal position, which a joint-space PD controller tracks.
+The action is the desired joint position offset from a nominal position, which is tracked by a joint-space PD controller.
 The reward function consists of task rewards for velocity command tracking and regularization penalties, such as joint position deviation and stance foot orientation.
 We further apply random perturbations to the floating base of the robot and randomize the IMU roll and pitch angle error, joint PD gains, foot friction, and torso mass.
 
