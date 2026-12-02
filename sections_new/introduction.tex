@@ -1,0 +1,57 @@
+\section{Introduction}
+Field applications such as search and rescue and planetary exploration require robots that operate on sandy, dusty, and rough terrain, including dunes and craters.
+Recent progress in fast and accurate physics simulation~\cite{makoviychuk2021isaacgym,mittal2025isaaclab} has unlocked the potential of reinforcement learning (RL) for learning complex maneuvers such as dancing and backflips.
+However, practically useful tasks such as reliable locomotion and manipulation on granular terrain have not been fully explored.
+
+Mainstream robotics simulators model the terrain as a rigid body.
+Granular terrain flows and deforms under load, and simulating it requires a particle solver such as the material point method (MPM)~\cite{mpm,apic,sand}.
+Particle solvers are slow and memory intensive, since the cost of each material update grows with terrain volume, spatial resolution, and solver iterations.
+Existing works that use MPM for policy training~\cite{werner2026materialstate} confine the workspace to a small region, which in turn limits the simulation cost.
+Tasks like locomotion have no such bound, since the robot traverses terrain far beyond any fixed workspace.
+Policy training on particle simulation with the thousands of parallel environments that RL needs for its samples has not been possible so far.
+
+It is also unclear whether RL needs this fidelity.
+Policies trained with rigid contact have transferred to mountain trails~\cite{miki2022perceptive}, and policies trained with reduced-order soft contact models have transferred to beach sand~\cite{choi}.
+Neither model represents the material that the robot displaces or the deformation that it leaves in the terrain.
+MPM represents both explicitly, so it captures granular flow, plastic deformation, and the inertial force of moving material with single physics model.
+Whether this yields better policies, and if so when, remains an open question.
+
+In this work, we introduce streaming MPM, which is built upon mixed MPM~\cite{daviet2026mixedmpm} and simulates only the terrain around the target bodies to scale to large terrains.
+To further reduce the simulation cost, we propose Particle Neural Robot Dynamics (Particle NeRD), a neural surrogate model that predicts particle displacement from particle history and object-particle contact information, and recovers the rigid-body reaction wrench.
+With this framework, we test four hypotheses on humanoid rough-terrain walking, soil manipulation, and object transport.
+
+% The hypotheses are set without the stretchable space that IEEEtran puts between paragraphs.
+% {\setlength{\parskip}{0pt}%
+
+\smallskip
+\noindent \textbf{H1: MPM benefits policy learning where the terrain flows and deforms.}
+Policies trained with MPM outperform policies trained with a rigid contact model and with a reduced-order model on such terrain.
+
+\noindent \textbf{H2: Streaming makes MPM tractable for policy learning.}
+Streaming bounds the compute and memory cost of MPM as the terrain and the number of environments grow, and preserves simulation fidelity of full MPM.
+
+\noindent \textbf{H3: MPM enables zero-shot sim-to-real transfer.}
+On a granular testbed, the MPM policy walks and tracks the linear velocity command more closely than the policies trained with the other two models.
+
+\noindent \textbf{H4: A neural surrogate further speeds up the simulation.}
+Particle NeRD realizes faster physics step than MPM, and a policy trained with it transfers to MPM.
+
+\smallskip
+
+Our results support H1 where the material flows.
+The MPM policy follows lateral velocity commands more closely on soft material and transports heavier objects than the policies trained with rigid contact and with resistive force theory (RFT), whereas the RFT policy matches it in forward walking.
+Streaming keeps the memory and step time independent of the terrain size and runs 16 times more environments per GPU, and its tile cache preserves the track that a body leaves in the terrain.
+On hardware, all policies walk on a flat granular testbed and a $10^\circ$ slope, and the MPM policy tracks the linear velocity command more closely than the policies trained with rigid contact and RFT.
+Particle NeRD steps the simulation 3 times faster than MPM, and a policy trained with it walks on slopes of up to $30^\circ$ in MPM.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/overview.pdf}
+    \vspace{-5mm}
+    \caption{
+        \textbf{Robot learning on particle simulation.}
+        We train policies for locomotion, sand manipulation, and object transport (left) on streaming MPM or Particle NeRD coupled to a rigid-body solver (center), and deploy them on hardware without further training (right).
+    }
+    \label{fig:teaser}
+    \vspace{-3mm}
+\end{figure*}

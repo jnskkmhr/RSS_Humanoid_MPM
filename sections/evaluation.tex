@@ -42,13 +42,9 @@
     We train all policies in IsaacLab~\cite{mittal2025isaaclab} on NVIDIA L40 GPUs.
     For locomotion, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 4,096 parallel environments in 10 hours, and the MPM policy on 40 GPUs with 2,560 parallel environments in 35 hours.
     For sand shaping, we train one policy for 5,000 PPO updates across 512 tabletops on 128 GPUs.
-    For object transport, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 4,096 parallel environments in X hours, and the MPM policy on 40 GPUs with 32 parallel environments in X 
-    hours.
+    For object transport, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 1,280 parallel environments in 6 and 8 hours, and the MPM policy on 40 GPUs with 1,280 parallel environments in 43 hours.
     MPM requires more GPUs as it requires more memory per environments, but the total training time is comparable to the other two methods.
 }
-\junnosuke{
-    TODO: fill in X for object transport.
-    }
 \revised{For locomotion and object transport we simulate physics at 200~Hz and control at 50~Hz. For sand shaping we simulate physics at 120~Hz and control at 30~Hz.}
 For the legged tasks, we use both the coupled MPM and MuJoCo Warp solver and MuJoCo Warp alone to expose the policy to both granular and hard ground, which we found necessary to generalize the policy across various terrain conditions.
 \mayank{Specify more the number of gpus used, learning iterations, and training time.}
@@ -363,16 +359,9 @@ In distributed training we keep the same tool patch and reserve 300,000 slots pe
 % C. Policy Transfer across Embodiments and Tasks
 \subsection{Hardware Experiments}
 \label{sec:hardware}
-% \revision{
-%     We deploy the trained policies on a Unitree G1 humanoid robot to validate our approach in the real world.
-%     The policy outputs joint position targets at 50~Hz, which are sent to the low-level PD controller of the robot.
-%     We test the policies on a granular testbed filled with regolith simulant, placed on a tiltable trailer that sets the slope angle.
-% }
 To answer Q4, we deploy the walking policies on a Unitree G1 humanoid, where each policy outputs joint position targets at 50~Hz which is tracked by the low-level PD controller.
 The testbed is 3~m long and filled with regolith simulant to a depth of 12~cm, and a tiltable trailer sets its slope angle (Fig.~\ref{fig:teaser}, bottom right).
-
 % (2) Sim-to-real transfer: G1 on real sand.
-% \revision{To answer Q4, we deploy the three walking policies on hardware, and all three traverse the flat testbed and a $10^\circ$ slope without failure.}
 All policies traverse the flat testbed and a $10^\circ$ slope.
 The hardware results agree with the simulation, where the MPM policy tracks the linear velocity command most closely, followed by the RFT policy and then the MJWarp policy (Table~\ref{tab:hw_tracking}).
 The lateral velocity error of the MPM policy is 25 to 37\% lower than that of the RFT policy and 42 to 44\% lower than that of the MJWarp policy.
@@ -393,8 +382,8 @@ Future experiments will therefore take place in a natural outdoor environment, s
         \midrule
         MJWarp & 0.134 & 0.072 & 0.085 & 0.299 & 0.238 & 0.102 \\
         RFT & 0.106 & 0.063 & \textbf{0.064} & 0.284 & 0.183 & \textbf{0.076} \\
-        MPM & \textbf{0.093} & \textbf{0.040} & 0.118 & \textbf{0.262} & \textbf{0.138} & 0.134 \\
-        % Particle NeRD & \textbf{0.091} & 0.054 & 0.097 & \textbf{0.258} & 0.150 & 0.100 \\
+        MPM & 0.093 & \textbf{0.040} & 0.118 & 0.262 & \textbf{0.138} & 0.134 \\
+        Particle NeRD & \textbf{0.091} & 0.054 & 0.097 & \textbf{0.258} & 0.150 & 0.100 \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -422,18 +411,19 @@ Future experiments will therefore take place in a natural outdoor environment, s
     One way coupling looked ok with NeRD. 
     Problem was two-way coupling, so I am training force head instead of heuristic impulse solver. This seems effective.
     }
-\textbf{Particle NeRD stays within centimeters of MPM and steps 3 times faster.}
-We compare the particle positions of Particle NeRD against MPM while the network runs on its own predictions (Table~\ref{tab:nerd_accuracy}).
-For the motions of an object, the mean error stays below 3~mm after 1~s and below 1.2~cm after 4~s, at a particle spacing of 3.2~cm.
-The error is largest for a falling block of sand, at about 4~cm.
-The force on a slowly pushed object is 3.5 to 5.8 times lower than in MPM.
+% (cut) \textbf{Particle NeRD stays within centimeters of MPM and steps 3 times faster.}
+% (cut) We compare the particle positions of Particle NeRD against MPM while the network runs on its own predictions (Table~\ref{tab:nerd_accuracy}).
+% (cut) For the motions of an object, the mean error stays below 3~mm after 1~s and below 1.2~cm after 4~s, at a particle spacing of 3.2~cm.
+% (cut) The error is largest for a falling block of sand, at about 4~cm.
+% (cut) The force on a slowly pushed object is 3.5 to 5.8 times lower than in MPM.
+% \textbf{A policy trained with Particle NeRD transfers to MPM.}
+\textbf{A policy trained with Particle NeRD transfers to MPM \revised{and to hardware}.}
 One simulation step is 3 times faster with Particle NeRD than with MPM, and the sand update alone is 4 times faster.
-
-\textbf{A policy trained with Particle NeRD transfers to MPM.}
 We train the walking policy with Particle NeRD in place of MPM and evaluate it in MPM.
 It reaches the goal in 100\% of the trials on five flat ground materials, as the policies trained on MPM do.
 It tracks the commanded speed worse than the policies trained on MPM, by 8 to 15\% of the command.
 On slopes from $-30^\circ$ to $+30^\circ$, it reaches the goal in at least 95\% of the trials, whereas the MJWarp policy fails from $+25^\circ$.
+\revised{On hardware, the forward velocity error of the Particle NeRD policy is within 3\% of that of the MPM policy, and its lateral velocity error is 9 to 35\% higher (Table~\ref{tab:hw_tracking}).}
 
 % \begin{table}[t]
 %     \centering
@@ -456,4 +446,13 @@ On slopes from $-30^\circ$ to $+30^\circ$, it reaches the goal in at least 95\% 
 %     \end{tabular}
 % \end{table}
 
-\junnosuke{TODO: sim-to-real transfer of the policy trained with Particle NeRD on rough terrain locomotion.}
+\junnosuke{
+    NeRD TODO:
+    \begin{itemize}
+        \item I would say object-level physics accuracy evaluation will be done in full version and fully omit the first paragraph.
+        \item We should probably refine NeRD to achieve much better speedup (~ 8 to 10 X). 
+        \item In this section, we would give 1 figure with 2 axes. 1st axes may show policy learning curve (GPU time/samples vs reward/success curve for MPM and NeRD). 2nd axes can show hardware results or sim2sim rsults for now?
+        \item So, we would just have sim2sim and sim2real, but I am not sure how much we would show and how to show. Is including NeRD as fourth baseline in fig4 a good ? or just give simple plot on multiple slope/material and report success rate or some kind of distance from MPM policy would suffice?
+        \item Or just include hardware results ? 
+    \end{itemize}
+}

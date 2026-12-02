@@ -1,0 +1,76 @@
+% Reading draft based on project_scope.docx (2026-11-05).
+% Implementation context inspected 2026-11-07; no new experimental results claimed.
+% Five-page main-text target, followed by a separate references page.
+% The scope's additional unspecified RA-L study still needs author confirmation;
+% do not assign that venue to the GM-Loco arXiv preprint without verification.
+\documentclass[conference]{IEEEtran}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,array}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[bookmarks=true]{hyperref}
+\usepackage{xcolor}
+\usepackage{graphicx}
+
+\input{shortcut}
+\hypersetup{pdftitle={Moving-Patch Material Point Simulation for Robot Learning on Deformable Terrain}}
+% Leftover space goes to the bottom of a column and is not spread between its paragraphs. Delete this line to restore
+% the IEEEtran default (columns stretched to equal height).
+\raggedbottom
+\begin{document}
+% \title{Moving-Patch Material Point Simulation\\for Robot Learning on Deformable Terrain}
+% \title{Learning Robot Control Policy on Material Point Method}
+\title{Learning Robot Control Policy on Granular Media}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newif\ifanonymous
+% \anonymoustrue   % anonymous submission
+\anonymousfalse  % camera-ready / non-anonymous
+
+\ifanonymous
+    \author{Author Names Omitted for Anonymous Review. Paper-ID [add your ID here]}
+\else
+    \author{
+    \IEEEauthorblockN{
+        Junnosuke Kamohara$^{1,2}$,
+        Maximilian Krause$^{1}$,
+        Gilles Daviet$^{1}$
+        Clemens Schwarke$^{1,3}$, 
+        Oliver Fischer$^{3}$, \\
+        % Mohammad Amin Nabian$^{1}$, 
+        % Mohammadmehdi Ataei$^{1}$, \\
+        Ye Zhao$^{2}$,
+        Yunrong Guo$^{1}$,
+        Antoine Richard$^{1}$,
+        Mayank Mittal$^{1}$
+    }
+    \IEEEauthorblockA{$^{1}$NVIDIA, $^2$Georgia Institute of Technology, $^3$ETH Zurich}
+    }
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% You will get a Paper-ID when submitting a pdf file to the conference system
+\maketitle
+% Temporary page numbers for drafting. Delete the next line before submission.
+\thispagestyle{plain}\pagestyle{plain}
+
+\input{sections_new/abstract}%
+\IEEEpeerreviewmaketitle
+
+% Main text: edit each section in sections_new/.
+\input{sections_new/introduction}
+\input{sections_new/related_work}
+\input{sections_new/methodology}
+\input{sections_new/evaluation}
+\input{sections_new/stage2_plan}
+\input{sections_new/conclusion}
+
+% Keep the references on a separate page.
+\clearpage
+\begingroup
+\renewcommand{\bibfont}{\small}
+\bibliographystyle{unsrtnat}
+\bibliography{references,introduction_references}
+\endgroup
+
+\end{document}

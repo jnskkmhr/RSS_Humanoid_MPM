@@ -1,0 +1,242 @@
+\section{Results}
+\label{sec:results}
+
+\mayank{You can state this more as: "While MPM coupling should ideally increase the simulation fideltiy compared to approximate or simplified models, in our experiments, we want to evaluate the performance and usefulness of such models for robotics."}
+While MPM-Mujoco coupling should increase the granular terrain simulation fidelity compared to rigid and reduced-order soft contact models, we investigate if higher fidelity physics is actually beneficial for policy learning.
+We organize the results by the four hypotheses.
+\mayank{TODO: Tease these as early results and add what questions you want to investigate thoroughly. So it is clear from the start.}
+
+\subsection{H1: Benefit of MPM for Policy Learning}
+\label{sec:h1}
+We evaluate three robotics tasks: locomotion (Sec.~\ref{sec:locomotion}), sand manipulation (Sec.~\ref{sec:manipulation}), and whole-body object transport (Sec.~\ref{sec:transport}).
+We demonstrate the benefit of MPM with respect to three axes: \textbf{material flow}, \textbf{surface deformation}, and \textbf{large inertial drag force}.
+
+\subsubsection{Locomotion on Steeper Slopes and Softer Material}
+\label{sec:locomotion}
+
+\textbf{The MPM policy follows the commanded velocity more closely than the RFT policy on soft material.}
+We first evaluate forward walking on slopes, where the RFT and MPM policies succeed in every trial up to $25^\circ$, whereas the MJWarp policy fails in every trial from $25^\circ$ (Fig.~\ref{fig:t3_walk}, top).
+MJWarp policy holds its sole steeply toes-down (Fig.~\ref{fig:t3_sole}, left), so the sand under its foot flows and the robot collapses or falls forward.
+The same trend is observed in forward walking on flat ground with softer material, where the MJWarp policy fails in every trial on the two softest materials, whereas the RFT and MPM policies succeed in every trial (Fig.~\ref{fig:t3_walk}, bottom).
+The RFT and MPM policies thus perform similarly in forward walking, which suggests that the flow of the material has a minor effect on forward walking.
+Under a lateral command, however, the MPM policy tracks the commanded velocity more closely, with 40 to 70\% of the velocity error of the RFT policy on every material (Fig.~\ref{fig:t3_walk}, bottom).
+This gap widens as the material softens.
+Moreover, the RFT policy rolls the leading edge of its foot down as the material softens, by $15^\circ$ on the softest material, whereas the MPM policy keeps it up on every material (Fig.~\ref{fig:t3_sole}, right).
+Therefore, the RFT policy suffices for forward walking, and the MPM policy adds closer velocity tracking, most notably under the lateral command.
+
+\begin{figure}[t]
+    \centering
+    \figureortodo{figures/t3_walk_performance.pdf}
+    \caption{
+        \textbf{Locomotion on slopes (top) and ground materials (bottom).}
+        Success rate (a trial fails if the robot falls) and velocity error under the forward and the lateral command, for the policies trained with MJWarp, RFT, and MPM.
+        A missing point means that no trial ends with the robot standing.
+        \mayank{Maybe going beyond 30 to see when MPM breaks? Also interesting that for downhill it doesn't matter too much. Maybe explain that too in text.}
+        \junnosuke{TODO: maybe only show until +-30deg. Also, make sure bad peformance during descending does not come from policy not tuned enough.}
+    }
+    \label{fig:t3_walk}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \figureortodo{figures/t3_foot_sand.pdf}
+    \caption{
+        \textbf{Foot placement and sand motion.}
+        Sole pitch against the terrain slope in forward walking (left) and sole roll against the ground material in lateral walking (right).
+        Insets: sand particles around the loaded foot, coloured by their displacement, with the foot drawn at the measured sole pose. \Ye{Looking at the foot pitch angle figure, during the small terrain slope range like 0-10 degrees, why a steeper foot pitch angle is worse? On low sloped terrain, it might not be a bad thing. Do you mean it will be prone to fall? What is the measure of performance here?
+}
+    }
+    \label{fig:t3_sole}
+    \vspace{-3mm}
+\end{figure}
+
+% Object transport figure, ahead of the streaming figure so that the figure numbers follow the text.
+\begin{figure}[b]
+    \centering
+    \figureortodo{figures/t3_towing.pdf}
+    \caption{
+        \textbf{Object transport.}
+        Success rate, tether tension, and pelvis lead (distance of the pelvis ahead of the stance foot) against the mass of the towed object.
+    }
+    \label{fig:t3_tow}
+    \vspace{-5mm}
+\end{figure}
+
+% Streaming MPM figure (H2). A two-column figure appears on the page after its place in the source, so it sits here to land on the page of the H2 text.
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/t1_streaming_g1.pdf}
+    \vspace{-6mm}
+    \caption{
+        \textbf{H2: Cost and fidelity of streaming MPM.}
+        Peak GPU memory usage and step time against the terrain length (a, b) and, per environment, against the number of environments (c, d).
+        Right: a humanoid walks each of four paths twice over the same ground. Force of the sand on both feet against the phase of the run (one-second moving average), and height error of the terrain against full MPM at the end of the run, as the mean of three repeated runs per path.
+        The summed foot force averaged over a gait cycle is set by the weight of the robot (327~N) and its acceleration in either simulator, so the force curves show that the gait is unchanged and do not test the sand.
+        \mayank{Specify the task in the caption/fig title.}
+        The results in (a) to (d) are obtained by driving a rigid box along prescribed trajectories.
+        \Ye{this figure is not easy to understand. Is this for the tabletop manipulation task? Why does it have a batterfly shape? What info do you want to deliver across the 3 figures?}
+        \junnosukereply{How about now?}
+    }
+    \label{fig:t1_streaming}
+    \vspace{-3mm}
+\end{figure*}
+
+\subsubsection{Manipulation}
+\label{sec:manipulation}
+\textbf{A previous cut changes the force on the next pass.}
+To isolate the effect of terrain history, we send the same joint commands to a tool that cuts a trench, moves away, and returns for a deeper pass.
+In full MPM, replacing the deformed sand with the original flat bed while the tool is away changes the return-pass force by 23.3\% relative RMS.
+With the cached surface and the particle pool used for distributed training, the return-pass force differs from full MPM by 5.7\% relative RMS.
+The final surface differs by 0.95~mm RMS across cells disturbed by either simulation (Fig.~\ref{fig:franka_tabletop_revisit}).
+The stored surface thus serves both as feedback for the next stroke and as the geometry on which the next contact takes place.
+\junnosuke{
+    Overall, I don't understand the metric in this section, what should the reader know about the results?
+    If my understanding is correct, you are saying our streaming method with cache achieves close trench to the full MPM.
+    On the the other hand, when you force reset sand surface, policy cannot achieve correct trench anymore?
+    I would expect more analysis on how surface deformation affect policy performance, for example your manipulator may be able to learn surface height adaptive behavior.
+    Fig like 6 look treivial to me and that's the result of streaming MPM, but not how streaming MPM affect policy.
+}
+
+% \begin{figure}[t]
+%     \centering
+%     \includegraphics[width=\linewidth]{figures/franka_tabletop_revisit.pdf}
+%     \caption{
+%         \textbf{Revisiting a trench.}
+%         Both maps show the settled height change in the same tabletop region after two passes. The lower panel shows the magnitude of the tool force during the return pass. The flat-bed control erases the first trench between passes.
+%         \junnosuke{We should improve this as current figure does not tell much about policy behavior.}
+%     }
+%     \label{fig:franka_tabletop_revisit}
+% \end{figure}
+
+\subsubsection{Whole-Body Object Transport}
+\label{sec:transport}
+\textbf{The MPM policy transports heavier objects.}
+The task focuses on towing an object of 2 to 15~kg by pulling a tether at a commanded velocity over varying sand stiffness.
+The MPM policy succeeds in 100\% of the trials at every mass, whereas the success rate of the RFT and MJWarp policies drops from 8~kg and reaches 0\% at 15~kg (Fig.~\ref{fig:t3_tow}, left).
+A heavier object requires a larger tether tension, and the tension of the RFT and MJWarp policies saturates near 45~N, whereas that of the MPM policy rises to 92~N (Fig.~\ref{fig:t3_tow}, center).
+As the tension increases, the MPM policy moves its pelvis further ahead of the stance foot, from 6 to 21~cm, and keeps walking, whereas the RFT and MJWarp policies step in place (Fig.~\ref{fig:t3_tow}, right).
+
+\Ye{For this object transport task, should we also consider the G1 robot policy (e.g., the foot pitch angle and contact force) as well? Only looking at the object force and robot body pose might not be enough. How the robot policy or feet interacts with the terrain also matters. Are they all the same across 3 policies? Probably not. This is another control variable to consider. }
+
+\Ye{Also, the baseline policies seem performing pretty limited. In your previous version, it has text saying "The RFT and MJWarp
+policies fail to even stay upright on MPM sand, in contrast
+to the locomotion result." Just want to make taht this is a fair comparison.}
+
+\Ye{I feel that covering 3 examples in 5 pages is too much. If I could choose, I would consider removing the table top task or the object transport. The whole story is largely there if removing one of these two tasks. You might still keep the teaser figure to show all tasks, but use the limited space to only present details of two tasks.}
+
+% \subsubsection{Physics Accuracy of MPM}
+% \junnosuke{We probably need to cut this section as we do not have benefitial details coming from this analysis.}
+% \mayank{TODO: explain what parameters you tuned for this and how.}
+% To assess MPM as the reference of this evaluation, we move a single rigid body ($0.2\times0.2\times0.1$~m) through loose sand in four ways (horizontal push, push down, push up, and twist) in MPM and DEM~\cite{zhang_2024_deme} with matched bulk density.
+% For each motion, we compare the surface deformation and the force on the body (Fig.~\ref{fig:t8_dem}).
+% Following~\cite{agarwal2023rft3d}, we calibrate the MPM's internal friction to the DEM's via shear test where we shear both sands under the same pressure and tune the MPM friction until its ratio of shear stress to pressure matches that of DEM.
+
+% MPM produces a deformation pattern similar to that of DEM, with a close rim height across the four motions and a shallower trench.
+% The force agrees less. It is close to DEM in the horizontal push, but MPM resists the downward push more.
+% For policy training, we use a coarser grid (3~cm voxel instead of 1~cm), which trades simulation accuracy for the simulation speed that large-scale training requires.
+
+% \mayank{Maybe indiciate here the impact of this result. Do we care about very high fidelity? Do you expect you will look into tuning this more later? What should a reader learn after this?}
+% \junnosukereply{Added.} \Ye{the question above can be better answered.}
+% With this coarser grid, the horizontal push force is close to DEM, but the sand compacts under vertical load, forms no rim, and sinks deeper than DEM under the same load.
+% For policy learning, instead of using a finer grid to match DEM, we randomize the material parameters during training (Sec.~\ref{sec:env_design}), which covers sand from soft to firm at a low compute cost.
+
+% \Ye{I wonder how the streaming, tile cache, and adaptive particle activation mechanisms affect the physical accuracy? Should we consider them? I guess for the moving block example, it does not move that much distance. But for locomotion problems, does it make sense to include these mechanisms when studying the physical accuracy? If not enough time, maybe add a sentence saying that ``it will be explored in the full version."
+% }
+
+% \begin{figure}[t]
+%         \centering
+%         \IfFileExists{figures/t8_mpm_dem_stats_v9_oneway_noseeds.pdf}%
+%             {\includegraphics[width=\linewidth]{figures/t8_mpm_dem_stats_v9_oneway_noseeds.pdf}}%
+%             {\fbox{\parbox[c][1.8in][c]{0.95\linewidth}{\centering\junnosuke{TODO: figure of MPM against DEM across motion types}}}}
+%         \vspace{-10mm}
+%         \caption{
+%             \textbf{Agreement of MPM with DEM across four object motions.}
+%             Error relative to DEM in penetration, deformation, and force.
+%             \junnosuke{Force error is basically not useful results..}
+%         }
+%         \label{fig:t8_dem}
+%         \vspace{-3mm}
+% \end{figure}
+
+\subsection{H2: Cost and Fidelity of Streaming MPM}
+\label{sec:h2}
+\subsubsection{Compute Efficiency of Streaming MPM}
+We drive a rigid box ($0.2\times0.2\times0.1$~m, 10~kg) along prescribed trajectories and measure the simulation cost on one RTX~5090.
+We compare MPM over the full terrain on the sparse grid (Full-sparse), streaming without the tile cache (Stream), and streaming with it (Stream+cache), each with sleeping off (solid lines in Fig.~\ref{fig:t1_streaming}) and on (dashed lines).
+We also run MPM over the full terrain on the dense grid (Full-dense) and on the fixed grid (Full-fixed).
+
+\textbf{Streaming MPM bounds the compute cost and memory usage as the terrain grows.}
+We drag the box along a corridor 1.6~m wide in one environment and grow the corridor length from 3.2~m to 102.4~m (Fig.~\ref{fig:t1_streaming}a,b).
+The memory and step time of Stream do not grow with the length, and Stream+cache grows only by its saved sand.
+Full-sparse grows with the terrain, and at 102.4~m it uses 15 times the memory and 18 times the step time of Stream.
+Sleeping roughly halves the step time of Full-sparse on long terrain at a higher memory cost, and brings no gain to the streaming modes.
+
+\textbf{Streaming MPM achieves a lower step time per environment as the number of parallel environments grows.}
+Each environment holds $8\times8$~m of terrain, and we double the number of environments until a run fails, so each line in Fig.~\ref{fig:t1_streaming}c,d ends at the largest count that ran.
+The streaming modes run 64 environments on one GPU at 5 to 6~ms per step and environment, whereas MPM full runs 4 at 126~ms.
+We train a G1 walking policy on 16 L40S GPUs with 12 environments per GPU, once with Stream+cache and once with Full-fixed, from the same starting policy.
+The success rate, defined here as the mean episode length divided by the full episode length and averaged over the previous 20~minutes, reaches 0.9 in 0.7~h with streaming against 8.0~h with MPM full, for a similar number of samples.
+Each run is one seed, and Full-fixed uses its own task setup.
+
+\textbf{Streaming increases training throughput on the sand-shaping tabletop.}
+At 6~mm grid spacing, the full tabletop contains 901,320 material points. Streaming restricts GPU particle storage to the tool region and sand that is still moving.
+With four trays on one L40, a pool of 100,000 slots per tray increases throughput from 6.32 to 30.11 control transitions/s ($4.77\times$), including PPO optimization.
+Peak GPU memory across setup, resets and training falls from 36.57 to 6.44~GiB. This includes the savings from keeping the reset bank in shared host memory.
+In distributed training we keep the same tool patch and reserve 300,000 slots per tray for moving sand. The 512 environments together sustain 1,744 transitions/s including gradient synchronization.
+
+\subsubsection{Simulation Fidelity with the Tile Cache}
+A humanoid walks each of four paths (circle, spiral, S-shape, and lemniscate) twice over the same ground at 0.3~m/s in full MPM and in streaming MPM (Fig.~\ref{fig:t1_streaming}, right).
+Streaming MPM preserves the gait of the robot, with walking speed, path error, and step timing equal within 1\%, and its peak foot forces stay within 11\% of full MPM.
+The feet sink less on revisited ground in both simulators, to 0.74 to 0.77 of the first pass with streaming and to 0.70 to 0.71 in full MPM.
+The cached sand is firmer, so the feet sink 12 to 15\% less on the first pass and the tracks are about a quarter shallower than in full MPM.
+We also drag a rigid box for two laps along the same closed path in full MPM and in streaming MPM with and without the tile cache, and repeat each run three times.
+With the cache, the drag force on the revisited track drops to 0.58 of its value on fresh terrain, against 0.50 in full MPM, whereas without the cache the force does not drop.
+The track that the box leaves after the first lap is within 0.5~cm of its depth in full MPM.
+The drag force with the cache is 35\% higher than in full MPM on fresh terrain.
+% \junnosuke{TODO: explain or resolve the 35\% higher drag with the cache. It conflicts with the claim that streaming preserves the force of full MPM.}
+
+\subsection{H3: Hardware Transfer}
+\label{sec:hardware}
+We deploy the walking policies on a Unitree G1 humanoid, where each policy outputs joint position targets at 50~Hz which is tracked by the low-level PD controller.
+The testbed is 3~m long and filled with regolith simulant to a depth of 12~cm, and a tiltable trailer sets its slope angle (Fig.~\ref{fig:teaser}, top right).
+All policies traverse the flat testbed and a $10^\circ$ slope.
+The hardware results agree with the simulation, where the MPM policy tracks the linear velocity command most closely, followed by the RFT policy and then the MJWarp policy (Table~\ref{tab:hw_tracking}).
+The lateral velocity error of the MPM policy is 25 to 37\% lower than that of the RFT policy and 42 to 44\% lower than that of the MJWarp policy.
+
+\begin{table}[t]
+    \centering
+    \caption{Root mean square velocity tracking error from the hardware experiments ($v_x$ and $v_y$ in m/s, $\omega_z$ in rad/s).}
+    \label{tab:hw_tracking}
+    \footnotesize
+    \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        & \multicolumn{3}{c}{Flat} & \multicolumn{3}{c}{$10^\circ$ slope} \\
+        \cmidrule(lr){2-4}\cmidrule(l){5-7}
+        Policy & $v_x$ & $v_y$ & $\omega_z$ & $v_x$ & $v_y$ & $\omega_z$ \\
+        \midrule
+        MJWarp & 0.134 & 0.072 & 0.085 & 0.299 & 0.238 & 0.102 \\
+        RFT & 0.106 & 0.063 & \textbf{0.064} & 0.284 & 0.183 & \textbf{0.076} \\
+        MPM & 0.093 & \textbf{0.040} & 0.118 & 0.262 & \textbf{0.138} & 0.134 \\
+        Particle NeRD & \textbf{0.091} & 0.054 & 0.097 & \textbf{0.258} & 0.150 & 0.100 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{H4: Particle NeRD}
+\label{sec:nerd}
+We measure the simulation step time of Particle NeRD against MPM, train the walking policy with Particle NeRD in place of MPM, and evaluate this policy in MPM and on hardware.
+
+\textbf{Particle NeRD steps the simulation 3 times faster than MPM.}
+One simulation step is 3 times faster with Particle NeRD than with MPM, and the sand update alone is 4 times faster.
+We measure both on one L40 GPU with the same sand and 64 environments.
+Particle NeRD evaluates 1,536 of the 20,000 particles of each sand environment, and the rigid-body solver and the solver coupling, which both simulators share, take the rest of the step.
+
+\textbf{A policy trained with Particle NeRD transfers to MPM and to hardware.}
+In MPM, the Particle NeRD policy reaches the goal in 100\% of the trials on five flat ground materials, as the policies trained on MPM do.
+On slopes from $-30^\circ$ to $+30^\circ$, it reaches the goal in at least 95\% of the trials, whereas the MJWarp policy fails from $+25^\circ$.
+It tracks the commanded speed worse than the policies trained on MPM, by 8 to 15\% of the command.
+Under a lateral command, it stands in every trial and follows the command less closely than the MPM policy on every flat material.
+On hardware, the forward velocity error of the Particle NeRD policy is within 3\% of that of the MPM policy, and its lateral velocity error is 9 to 35\% higher (Table~\ref{tab:hw_tracking}).
+
+\textbf{The reaction force is the weak part of Particle NeRD.}
+Particle NeRD is trained on one sand material, and its impulse solver gives a force on a slowly pushed object that is 3.5 to 5.8 times lower than in MPM.

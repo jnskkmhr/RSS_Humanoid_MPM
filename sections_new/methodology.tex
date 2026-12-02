@@ -1,0 +1,113 @@
+\section{Methodology}
+
+\subsection{Streaming MPM}
+\label{sec:moving_patch}
+We simulate granular terrain with mixed MPM~\cite{daviet2026mixedmpm} in Newton~\cite{newton2025}.
+Streaming MPM bounds the simulation cost with three components: particle streaming, a tile cache, and adaptive particle activation.
+
+\textbf{Streaming:}
+We attach a fixed-size pool of particles to each tracked body, such as the moving base or the feet of the robot, or an interacting object.
+We divide the terrain into tiles, and each pool covers the tiles around its tracked body.
+As the body moves, the pool unloads the tiles that leave it and recycles their particles into the tiles that enter it.
+The number of simulated particles therefore stays constant, and the simulation cost does not depend on the terrain size.
+
+\textbf{Tile Cache:}
+Without the tile cache, we spawn fresh particles whenever a tile enters the pool, so this mode cannot simulate permanent terrain deformation.
+The per-particle cache saves the state of each particle in a leaving tile and restores it when the tile re-enters the pool, preserving terrain deformation on revisits (Fig.~\ref{fig:t1_streaming}, right).
+We initialize unvisited tiles from a precomputed sample of settled material.
+For tabletop sand shaping, we use a smaller cache. Once a tile outside the tool patch settles, we store the surface height and particle count of each column in host memory and reconstruct its grains when the tool returns.
+
+\textbf{Adaptive Particle Activation:}
+Adaptive particle activation restricts the implicit MPM update to the particles that are likely to move.
+Strain-based activation selects particles with velocity, strain, or stress above a threshold.
+Region-based activation restricts the active particles to a bounding box around each tracked body.
+Inactive particles skip the MPM step and act as supporting particles that provide boundary conditions for the active particles.
+
+\textbf{Solver Coupling:}
+We simulate robot dynamics on granular terrain by coupling a rigid-body solver (MuJoCo Warp~\cite{mjwarp2025}, MJWarp) and an MPM solver, which exchange states and forces in every physics step.
+We use lagged proxy coupling, in which selected bodies, such as the robot feet and end-effectors, are represented as proxy colliders that take their pose and velocity from MuJoCo.
+In each physics step, MuJoCo first computes the body states under the contact wrenches from the previous MPM solution.
+MPM then advances the particles in contact with the proxy colliders and returns the contact wrench on each body, which MuJoCo applies in the next physics step.
+
+\subsection{Reinforcement Learning on Granular Terrain}
+\label{sec:env_design}
+We train every policy with proximal policy optimization (PPO)~\cite{ppo}, and for each legged task we train one policy per terrain model.
+
+\textbf{Tasks:}
+All three tasks require sustained interaction with terrain that flows or deforms (Fig.~\ref{fig:teaser}).
+In \textbf{locomotion}, the Unitree G1 humanoid tracks linear and angular velocity commands of its floating base on rough terrain, and we measure the success rate and the velocity tracking error.
+In \textbf{sand shaping}, a Franka Panda uses a rounded end-effector tool to excavate and deposit sand on a $56\times70$~cm tabletop.
+The goal is a sequence of surface heightmaps on the same bed. Each target adds a cut and a pile while retaining the geometry of earlier strokes.
+We generate targets by rotating, translating, or combining strokes measured in full MPM.
+In \textbf{object transport}, the robot pulls a rigid object with a mass of up to $15\mathrm{~kg}$ at a commanded velocity, and we measure the success rate and the tether tension.
+The object is attached to the pelvis link by a tether, which we simulate as a virtual spring-damper force.
+
+\textbf{Physics solvers and terrain setup:}
+\mayank{The eval is done on full MPM right? Would be better to clarify and also explain briefly how the RFT/MPM params are tuned/related. Mainly to disambiguate that it is a sim tuning issue.}
+We use full MPM to evaluate three policies trained on rough terrain with three different contact solvers: MJWarp, resistive force theory (RFT)~\cite{gmloco}, and MPM.
+Sand manipulation has no such baseline, because MJWarp and RFT cannot simulate the material that the task moves.
+For the legged tasks, we train on both the coupled MPM and MJWarp solver and MJWarp alone, because MPM needs an enlarged collider margin on sand and a policy trained on it alone does not transfer to rigid ground.
+At episode termination, we randomize the sand friction ($0.3 \sim 0.9$), grain density ($1000 \sim 3000\mathrm{~kg/m^3}$), Young's modulus ($10^7 \sim 10^9 \mathrm{~Pa}$), and yield pressure ($10^8 \sim 10^9 \mathrm{~Pa}$).
+For locomotion and object transport we simulate physics at 200~Hz and control at 50~Hz. For sand shaping we simulate physics at 120~Hz and control at 30~Hz.
+
+\textbf{Observations, actions, and rewards:}
+For the legged tasks, we use an asymmetric actor and critic~\cite{pinto2018asymmetric}, each a three-layer MLP with hidden sizes of (512, 256, 128) and ELU activations.
+
+\noindent \textbf{(a) Locomotion.}
+The actor observes a 10-step history of proprioception, including IMU and joint states, the previous action, and the velocity command.
+The critic additionally receives the base linear velocity, foot heights and contact states.
+The action is the desired joint position offset from a nominal position, which a joint-space PD controller tracks.
+The reward function consists of task rewards for velocity command tracking and regularization penalties, such as joint position deviation and stance foot orientation.
+We further apply random perturbations to the floating base of the robot and randomize the IMU roll and pitch angle error, joint PD gains, foot friction, and torso mass.
+
+\noindent \textbf{(b) Sand shaping.}
+The policy observes the arm state, tool pose, previous action, and two $28\times32$ heightmaps. One gives the measured surface relative to the preceding target (the flat bed for the first stroke). The other gives the height error relative to the current target.
+It commands position offsets for all seven arm joints.
+The reward measures progress separately in the excavation and deposition regions and penalizes changes to the surrounding surface.
+To advance to the next target, the arm must reduce both errors by half of the requested height change, preserve earlier strokes, and withdraw the tool from the settled surface.
+Training episodes start on a flat bed or from a physical snapshot of an unfinished stroke.
+
+\noindent \textbf{(c) Object transport.}
+The observation and action spaces are the same as in the locomotion task, and we initialize the policy from the pretrained locomotion policy.
+For efficient exploration, we apply a success-driven object mass curriculum, in which the mass increases with the success rate of the current policy.
+
+% \begin{figure}[t]
+%     \centering
+%     \includegraphics[width=\linewidth]{figures/franka_tabletop_patterns.pdf}
+%     \caption{
+%         \textbf{Staged manipulation on a persistent sand bed.}
+%         The first three maps show successive targets on one bed.
+%         The fourth is a random target for a flat-bed start. Each map spans the same $56\times70$~cm tray.
+%         Blue denotes excavation and orange denotes deposition.
+%         \junnosuke{Can we add this stage target to fig1 franka rendering? Like add small box frame that franka tracks.}
+%         \Ye{this figure is also difficult to understand. What should the reader look at? What staged manipulation means? there is no text talking about stage. Can you explain a bit more about what excavation and deposition refers to.}
+%         \junnosuke{Agree, this can be explained in the texts.}
+%     }
+%     \vspace{-5mm}
+%     \label{fig:franka_patterns}
+% \end{figure}
+
+\textbf{Training:}
+We train all policies in IsaacLab~\cite{mittal2025isaaclab} on NVIDIA L40 GPUs.
+For locomotion, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 4,096 parallel environments in 10 hours, and the MPM policy on 40 GPUs with 2,560 parallel environments in 35 hours.
+For sand shaping, we train one policy for 5,000 PPO updates across 512 tabletops on 128 GPUs.
+For object transport, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 1,280 parallel environments in 6 and 8 hours, and the MPM policy on 40 GPUs with 1,280 parallel environments in 43 hours.
+MPM uses more GPUs as it requires more memory per environments, but the total environment samples are comparable to the other two baselines.
+\mayank{Specify more the number of gpus used, learning iterations, and training time.}
+% \Ye{It seems that you use way more GPUs and more hours to train the MPM policy. Is it a fair comparison with the other two baseline methods?
+% }
+
+% \textbf{Hypothesis testing:}
+% H1 compares the MJWarp, RFT, and MPM policies of each legged task in full MPM across terrain slopes, ground materials, and object masses.
+% H2 compares streaming MPM with and without the tile cache against MPM over the full terrain in compute cost, memory usage, and terrain deformation.
+% H3 deploys the walking policies on hardware and compares their velocity tracking errors.
+% H4 compares the simulation step time of Particle NeRD against MPM and evaluates the policy trained with Particle NeRD in MPM.
+
+\subsection{Particle NeRD}
+\label{sec:particle_nerd}
+To further reduce the per-step cost, we introduce Particle NeRD, a neural surrogate that replaces only the MPM update while keeping the rigid-body solver and the solver coupling.
+Given the 3-step position history of the particles and the collider states (signed distance, surface normal, and relative surface velocity of each particle-collider pair), a Transolver~\cite{transolver} predicts the position and velocity of each particle at the next step.
+A particle impulse solver then computes the material reaction wrench on each coupled body from the predicted particle velocities.
+To avoid evaluating tens of thousands of particles, which does not scale well, the network evaluates only the active particles near the colliders and sparse background samples that represent the inactive particles.
+We train the network on MPM simulations of object interactions with fixed material parameters.
+To improve the long-horizon particle prediction, we recurrently feed the network its own predictions over a window of up to 0.5~s during training.
