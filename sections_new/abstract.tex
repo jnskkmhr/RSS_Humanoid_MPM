@@ -5,7 +5,7 @@ Particle simulation captures both, but existing work on policy learning with par
 Furthermore, it remains unclear whether the higher fidelity in physics simulation benefits RL policy learning.
 To answer this question, we introduce streaming MPM, which restricts the updates of the material point method (MPM) to the region around the robot and enables parallel policy training over unbounded terrain.
 We further introduce Particle NeRD, a neural surrogate that accelerates material updates.
-With this framework, we study when MPM is useful for robot learning through multiple tasks: humanoid walking, soil manipulation, and object transport, and deploy the policies on hardware.
+We compare terrain models for humanoid walking and object transport, and deploy the walking policies on hardware.
 We find that MPM is beneficial where the material flows, such as on slopes and soft material, with the largest effect during sideways motion.
-In sand shaping, MPM captures how the trench left by one stroke changes the force on the next. In object transport, it captures the large inertial drag on the towed object.
+In object transport, MPM captures the large inertial drag on the towed object. On a tabletop, streaming MPM simulates a prescribed Franka sand-shaping motion $5.8\times$ faster than full MPM.
 \end{abstract}

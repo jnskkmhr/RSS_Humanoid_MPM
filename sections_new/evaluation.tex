@@ -8,8 +8,7 @@ We organize the results by the four hypotheses.
 
 \subsection{H1: Benefit of MPM for Policy Learning}
 \label{sec:h1}
-We evaluate three robotics tasks: locomotion (Sec.~\ref{sec:locomotion}), sand manipulation (Sec.~\ref{sec:manipulation}), and whole-body object transport (Sec.~\ref{sec:transport}).
-We demonstrate the benefit of MPM with respect to three axes: \textbf{material flow}, \textbf{surface deformation}, and \textbf{large inertial drag force}.
+We compare the terrain models on locomotion (Sec.~\ref{sec:locomotion}) and whole-body object transport (Sec.~\ref{sec:transport}), where material flow and drag affect the robot. We measure the simulation cost of tabletop sand shaping separately in Sec.~\ref{sec:manipulation}.
 
 \subsubsection{Locomotion on Steeper Slopes and Softer Material}
 \label{sec:locomotion}
@@ -81,33 +80,6 @@ Therefore, the RFT policy suffices for forward walking, and the MPM policy adds 
     \vspace{-3mm}
 \end{figure*}
 
-\subsubsection{Manipulation}
-\label{sec:manipulation}
-\textbf{A previous cut changes the force on the next pass.}
-To isolate the effect of terrain history, we send the same joint commands to a tool that cuts a trench, moves away, and returns for a deeper pass.
-In full MPM, replacing the deformed sand with the original flat bed while the tool is away changes the return-pass force by 23.3\% relative RMS.
-With the cached surface and the particle pool used for distributed training, the return-pass force differs from full MPM by 5.7\% relative RMS.
-The final surface differs by 0.95~mm RMS across cells disturbed by either simulation (Fig.~\ref{fig:franka_tabletop_revisit}).
-The stored surface thus serves both as feedback for the next stroke and as the geometry on which the next contact takes place.
-\junnosuke{
-    Overall, I don't understand the metric in this section, what should the reader know about the results?
-    If my understanding is correct, you are saying our streaming method with cache achieves close trench to the full MPM.
-    On the the other hand, when you force reset sand surface, policy cannot achieve correct trench anymore?
-    I would expect more analysis on how surface deformation affect policy performance, for example your manipulator may be able to learn surface height adaptive behavior.
-    Fig like 6 look treivial to me and that's the result of streaming MPM, but not how streaming MPM affect policy.
-}
-
-% \begin{figure}[t]
-%     \centering
-%     \includegraphics[width=\linewidth]{figures/franka_tabletop_revisit.pdf}
-%     \caption{
-%         \textbf{Revisiting a trench.}
-%         Both maps show the settled height change in the same tabletop region after two passes. The lower panel shows the magnitude of the tool force during the return pass. The flat-bed control erases the first trench between passes.
-%         \junnosuke{We should improve this as current figure does not tell much about policy behavior.}
-%     }
-%     \label{fig:franka_tabletop_revisit}
-% \end{figure}
-
 \subsubsection{Whole-Body Object Transport}
 \label{sec:transport}
 \textbf{The MPM policy transports heavier objects.}
@@ -178,11 +150,21 @@ We train a G1 walking policy on 16 L40S GPUs with 12 environments per GPU, once 
 The success rate, defined here as the mean episode length divided by the full episode length and averaged over the previous 20~minutes, reaches 0.9 in 0.7~h with streaming against 8.0~h with MPM full, for a similar number of samples.
 Each run is one seed, and Full-fixed uses its own task setup.
 
-\textbf{Streaming increases training throughput on the sand-shaping tabletop.}
-At 6~mm grid spacing, the full tabletop contains 901,320 material points. Streaming restricts GPU particle storage to the tool region and sand that is still moving.
-With four trays on one L40, a pool of 100,000 slots per tray increases throughput from 6.32 to 30.11 control transitions/s ($4.77\times$), including PPO optimization.
-Peak GPU memory across setup, resets and training falls from 36.57 to 6.44~GiB. This includes the savings from keeping the reset bank in shared host memory.
-In distributed training we keep the same tool patch and reserve 300,000 slots per tray for moving sand. The 512 environments together sustain 1,744 transitions/s including gradient synchronization.
+\subsubsection{Streaming in a Bounded Workspace}
+\label{sec:manipulation}
+\textbf{Streaming MPM delivers $5.8\times$ the throughput of full MPM for a tabletop task.}
+The full sand bed fits on one GPU, and the pusher disturbs only a small region during a stroke. In the Franka tabletop setup shown in Fig.~\ref{fig:teaser}, we replay the same joint commands twice on the same GPU, once with full MPM and once with streaming MPM. Both runs use a 6~mm grid, the same material and contact models, and four physics steps per control step. Native MPM particle sleeping is disabled in both runs.
+
+\emph{Full MPM.} The solver updates all 901,320 material points in the sand bed at every physics step. This run reaches 6.8 control steps/s with a peak GPU memory footprint of 10.46~GiB.
+
+\emph{Streaming MPM.} A $13\times13$ patch of 12~mm tiles (15.6~cm per side) follows the pusher. The inner $11\times11$ tiles are dynamic and the outer ring provides fixed support. Moving sand outside the patch stays in the particle pool. We archive settled off-patch sand and reuse its particle slots. Dynamic and support particles occupy at most 57,466 of the 100,000 slots, equivalent to 6.4\% of the full bed. This run reaches 39.3 control steps/s with a peak GPU memory footprint of 3.24~GiB (Fig.~\ref{fig:franka_simulation_cost}).
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/franka_simulation_cost.pdf}
+    \caption{\textbf{Simulation cost of a prescribed Franka stroke.} The image shows the rounded pusher in contact with the sand during a full-MPM replay. On one NVIDIA L40, we compare full and streaming MPM using the same sequence of joint commands. We time the last 144 of 180 control steps and measure peak GPU memory from initialization onward. Each solver ran once.}
+    \label{fig:franka_simulation_cost}
+\end{figure}
 
 \subsubsection{Simulation Fidelity with the Tile Cache}
 A humanoid walks each of four paths (circle, spiral, S-shape, and lemniscate) twice over the same ground at 0.3~m/s in full MPM and in streaming MPM (Fig.~\ref{fig:t1_streaming}, right).

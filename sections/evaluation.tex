@@ -27,21 +27,18 @@
 % \subsection{Baseline Methods and Ablation Studies}
 \subsection{Benefit of MPM for Policy Learning}
 \revised{
-    To answer Q1, we evaluate three robotics tasks: locomotion (Sec.~\ref{sec:locomotion}), sand manipulation (Sec.~\ref{sec:manipulation}), and whole-body object transport (Sec.~\ref{sec:transport}).
-    We demonstrate the benefit of MPM with respect to three axes: material flow, material deformation, and large inertial drag force.
+    We compare the terrain models on locomotion (Sec.~\ref{sec:locomotion}) and whole-body object transport (Sec.~\ref{sec:transport}), where material flow and drag affect the robot. We measure the simulation cost of tabletop sand shaping separately in Sec.~\ref{sec:manipulation}.
 }
 \revision{We compare three policies trained on rough terrain with three different contact solvers: MuJoCo Warp (MJWarp), resistive force theory (RFT)~\cite{gmloco}, and MPM.}
 \mayank{The eval is done on full MPM right? Would be better to clarify and also explain briefly how the RFT/MPM params are tuned/related. Mainly to disambiguate that it is a sim tuning issue.}
 \junnosukereply{Is it clear now?}
 \revised{We use full MPM to evaluate three policies trained on rough terrain with three different contact solvers: MuJoCo Warp (MJWarp), resistive force theory (RFT)~\cite{gmloco}, and MPM.}
-\revised{Sand manipulation has no such baseline, because MJWarp and RFT cannot simulate the material that the task moves.}
 % \revision{As metrics, we report the success rate, the velocity tracking error, and the stance foot velocity, which indicates foot slippage.}
 
 % \revision{We train all policies in IsaacLab~\cite{mittal2025isaaclab} on NVIDIA L40 GPUs with the domain randomization from Sec.~\ref{sec:env_design}.}
 \revised{
-    We train all policies in IsaacLab~\cite{mittal2025isaaclab} on NVIDIA L40 GPUs.
+    We train the locomotion and object transport policies in IsaacLab~\cite{mittal2025isaaclab} on NVIDIA L40 GPUs.
     For locomotion, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 4,096 parallel environments in 10 hours, and the MPM policy on 40 GPUs with 2,560 parallel environments in 35 hours.
-    For sand shaping, we train one policy for 5,000 PPO updates across 512 tabletops on 128 GPUs.
     For object transport, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 1,280 parallel environments in 6 and 8 hours, and the MPM policy on 40 GPUs with 1,280 parallel environments in 43 hours.
     MPM requires more GPUs as it requires more memory per environments, but the total training time is comparable to the other two methods.
 }
@@ -112,34 +109,6 @@ Therefore, the RFT policy suffices for forward walking, and the MPM policy adds 
     }
     \label{fig:t3_sole}
     \vspace{-3mm}
-\end{figure}
-
-% A-2. Manipulation
-\subsubsection{Manipulation}
-\label{sec:manipulation}
-\textbf{A previous cut changes the force on the next pass.}
-To isolate the effect of terrain history, we send the same joint commands to a tool that cuts a trench, moves away, and returns for a deeper pass.
-In full MPM, replacing the deformed sand with the original flat bed while the tool is away changes the return-pass force by 23.3\% relative RMS.
-With the cached surface and the particle pool used for distributed training, the return-pass force differs from full MPM by 5.7\% relative RMS.
-The final surface differs by 0.95~mm RMS across cells disturbed by either simulation (Fig.~\ref{fig:franka_tabletop_revisit}).
-The stored surface thus serves both as feedback for the next stroke and as the geometry on which the next contact takes place.
-\junnosuke{
-    Overall, I don't understand the metric in this section, what should the reader know about the results? 
-    If my understanding is correct, you are saying our streaming method with cache achieves close trench to the full MPM.
-    On the the other hand, when you force reset sand surface, policy cannot achieve correct trench anymore?
-    I would expect more analysis on how surface deformation affect policy performance, for example your manipulator may be able to learn surface height adaptive behavior.
-    Fig like 6 look treivial to me and that's the result of streaming MPM, but not how streaming MPM affect policy.
-}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\linewidth]{figures/franka_tabletop_revisit.pdf}
-    \caption{
-        \textbf{Revisiting a trench.}
-        Both maps show the settled height change in the same tabletop region after two passes. The lower panel shows the magnitude of the tool force during the return pass. The flat-bed control erases the first trench between passes.
-        \junnosuke{We should improve this as current figure does not tell much about policy behavior.}
-    }
-    \label{fig:franka_tabletop_revisit}
 \end{figure}
 
 % A-3. Generalization to Whole-Body Object Interaction
@@ -312,49 +281,21 @@ We train a G1 walking policy on 16 L40S GPUs with 12 environments per GPU, once 
 The success rate, defined here as the mean episode length divided by the full episode length and averaged over the previous 20~minutes, reaches 0.9 in 0.7~h with streaming against 8.0~h with MPM full, for a similar number of samples.
 Each run is one seed, and Full-fixed uses its own task setup.
 
-\textbf{Streaming increases training throughput on the sand-shaping tabletop.}
-At 6~mm grid spacing, the full tabletop contains 901,320 material points. Streaming restricts GPU particle storage to the tool region and sand that is still moving.
-With four trays on one L40, a pool of 100,000 slots per tray increases throughput from 6.32 to 30.11 control transitions/s ($4.77\times$), including PPO optimization.
-Peak GPU memory across setup, resets and training falls from 36.57 to 6.44~GiB. This includes the savings from keeping the reset bank in shared host memory.
-In distributed training we keep the same tool patch and reserve 300,000 slots per tray for moving sand. The 512 environments together sustain 1,744 transitions/s including gradient synchronization.
+\subsubsection{Streaming in a Bounded Workspace}
+\label{sec:manipulation}
+\textbf{Streaming MPM delivers $5.8\times$ the throughput of full MPM for a prescribed Franka stroke.}
+The full sand bed fits on one GPU, and the pusher disturbs only a small region during a stroke. In the Franka tabletop setup shown in Fig.~\ref{fig:teaser}, we replay the same 180 joint commands twice on one NVIDIA L40, once with full MPM and once with streaming MPM. Both runs use a 6~mm grid, the same material and contact models, and four physics steps per control step. Native MPM particle sleeping is disabled in both runs.
 
-% \junnosukereply{Remove, too much detail.}
-% \textbf{Sand-shaping policy training.}
-% We time PPO collection and optimization after warmup on an L40, using matched policy and optimizer states. Every six physics steps we update the active region, waking grains within 30~mm of the tool's predicted 75~ms sweep on the tabletop. Sand moving below 0.075~m/s for 0.10~s may sleep. The full bed remains resident throughout.
-% On the compact tray with a 12~mm wake margin, sleeping speeds up PPO by $1.09\times$ at 9~mm (eight trays) and $1.10\times$ at 6~mm (two trays). In a 6~mm paged replay the median fraction of evaluated particle slots is 37--39\%. Disturbed-cell height and tool-force errors against full MPM are 0.65--0.82~mm RMS and 5.6--7.9\% relative RMS across two seeds.
-% The tabletop holds 901,320 material points at 6~mm. We allocate 147,456 grid cells per tray for resets, then shrink to 49,152 cells and 262,144 particle slots when the bed quiets. Before any reset we restore the full allocation. With 32-particle pages, resizing gives $2.22\times$ the throughput of full MPM at one tray and $1.83\times$ at four (Table~\ref{tab:shaping_ppo}). Increasing page width to 128 or 512 gives no speedup in a one-tray sweep.
+\emph{Full MPM.} The solver updates all 901,320 material points in the sand bed at every physics step. This run reaches 6.8 control steps/s with a peak GPU memory footprint of 10.46~GiB.
 
-% \begin{table}[t]
-%     \centering
-%     \caption{Single-goal tabletop PPO on one L40. Rates include collection and optimization (640 timed transitions per method at one tray, two seeds; 1,280 at four trays, one seed). The four-tray resized run includes nine natural resets. In a separate four-tray run we sample whole-device memory every 10~ms, including construction, settling, a simultaneous reset and PPO, with one physical reset-bank entry.}
-%     \label{tab:shaping_ppo}
-%     \small
-%     \begin{tabular}{lrrrr}
-%         \toprule
-%         & \multicolumn{2}{c}{Transitions/s} & \multicolumn{2}{c}{Memory (GiB)} \\
-%         & 1 tray & 4 trays & Quiet & Peak \\
-%         \midrule
-%         Full MPM & 6.44 & 6.32 & 35.26 & 35.27 \\
-%         Fixed paging & 9.07 & 9.03 & 40.64 & 46.59 \\
-%         Resized paging & 14.33 & 11.55 & 31.43 & 46.59 \\
-%         \bottomrule
-%     \end{tabular}
-% \end{table}
+\emph{Streaming MPM.} A $13\times13$ patch of 12~mm tiles (15.6~cm per side) follows the pusher. The inner $11\times11$ tiles are dynamic and the outer ring provides fixed support. Moving sand outside the patch stays in the particle pool. We archive settled off-patch sand and reuse its particle slots. Dynamic and support particles occupy at most 57,466 of the 100,000 slots, equivalent to 6.4\% of the full bed. This run reaches 39.3 control steps/s with a peak GPU memory footprint of 3.24~GiB (Fig.~\ref{fig:franka_simulation_cost}).
 
-% Resizing saves 23\% of quiet memory relative to fixed paging. The lifecycle peaks coincide because both modes install whole-bed buffers before the first shrink. With these settings five full-MPM trays fit (43.53~GiB peak), while five trays with either paging mode exceed device memory during preparation. The largest verified batch is five trays for full MPM and four for paging.
-
-% With the three-stage task and all nine certified starts, one tray per L40 yields 6.72 transitions/s in full MPM and 17.55 with resizing ($2.61\times$, pooled over two paired seeds and 640 timed transitions per mode). Both modes pass a forced bank reset before timing. The subsequent collection windows contain no natural resets. Peak device memory increases from 11.65 to 14.20~GiB. On 128 L40 GPUs with one paged tray per GPU, 20 consecutive early PPO updates collect 81,920 transitions in 110.0~s (744 transitions/s including logging). Collection averages 2.10~s per update and optimization with gradient synchronization averages 3.35~s.
-
-% For continuous rollouts, a smaller post-settling grid (30,720 cells, 229,056 particle slots) executes two 75~mm pushes in 9.56~s compared with 38.33~s in full MPM ($4.01\times$, 244 controls, two repeats). The final height error on disturbed cells is 1.36--1.53~mm RMS and the force error is 1.6--2.0\% relative RMS (Fig.~\ref{fig:franka_tabletop_force}). Two full runs differ by 1.48~mm and 1.3\%. Two held-out diagonal pushes give 0.84~mm and 3.2\% error.
-% On a $1.88~\mathrm{m}^2$ forward-reach bed, 9~mm paging increases throughput from 4.01 to 5.48 transitions/s (1.29 million particles, $1.36\times$, two seeds). At 6~mm, sleeping gives 2.11 versus 1.41 transitions/s (4.36 million particles, $1.50\times$). Full-reset paging exceeds L40 memory at this resolution. Two-push replay on the 9~mm bed gives $1.47\times$ speedup with 51,296 slots, 20\% force error and 2.1--2.2~mm disturbed-cell height error.
-
-% \begin{figure}[t]
-%     \centering
-%     \includegraphics[width=\linewidth]{figures/franka_tabletop_force.pdf}
-%     \caption{Two 75~mm pushes into sand, 29~cm apart. A 30~mm wake margin brings the tool force closer to full MPM during entry. The lower panel gives the evaluated particle slots as a percentage of the 901,320 resident material points.}
-%     \label{fig:franka_tabletop_force}
-% \end{figure}
-
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/franka_simulation_cost.pdf}
+    \caption{\textbf{Simulation cost of a prescribed Franka stroke.} The image shows the rounded pusher in contact with the sand during a full-MPM replay. On one NVIDIA L40, we compare full and streaming MPM using the same sequence of joint commands. We time control steps and measure peak GPU memory from initialization onward.}
+    \label{fig:franka_simulation_cost}
+\end{figure}
 
 % C. Policy Transfer across Embodiments and Tasks
 \subsection{Hardware Experiments}
