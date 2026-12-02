@@ -2,12 +2,11 @@
 \label{sec:results}
 % Our goal is reinforcement learning of robot control policies directly on a particle simulation.
 \revision{In this section, we present quantitative comparisons between our framework and baseline methods in simulation, as well as real-world deployment on the Unitree G1 humanoid.}
-\mayank{You can state this more as: "While MPM coupling should ideally increase the simulation fideltiy compared to approximate or simplified models, in our experiments, we want to evaluate the performance and usefulness of such models for robotics."}
 \junnosukereply{Revised.}
 \revision{Specifically, we address the following key questions:}
 \revised{
-    While MPM-Mujoco coupling should increase the granular terrain simulation fidelity compared to rigid and reduced-order soft contact models, we investigate if higher fidelity physics is actually beneftial for policy learning.
-    Particularly, we focus on MPM's benefit for policy learning, its physics accuracy, and its computational efficiency, thus we raise the following key questions:
+    While MPM-Mujoco coupling should increase the granular terrain simulation fidelity compared to rigid and reduced-order soft contact models, we investigate if higher fidelity physics is actually beneficial for policy learning.
+    Particularly, we focus on MPM's benefit for policy learning, its physics accuracy, and its computational efficiency. Thus, we raise the following key questions:
 }
 \begin{itemize}
     \item \textbf{Q1:} How is MPM beneficial for policy learning?
@@ -16,8 +15,9 @@
     \item \textbf{Q4:} Does the policy transfer to hardware?
 \end{itemize}
 
-\mayank{TODO: Tease these as early results and add what questions you want to investigate thoroughly. So it is clear from the start.}
+% \mayank{TODO: Tease these as early results and add what questions you want to investigate thoroughly. So it is clear from the start.}
 \junnosukereply{Let me know what you think.}
+\mayank{This seems better to go more towards the end for discussion section.}
 \revised{
     Our early results show that (Q1) the policy trained with MPM follows velocity commands more closely on soft material and transports heavier objects than the policies trained with MJWarp and RFT, (Q2) MPM produces a surface deformation similar to that of DEM while its forces differ more, (Q3) streaming MPM keeps the memory and step time independent of the terrain size and runs 16 times more environments per GPU, and (Q4) the trained policies walk on a flat granular testbed and a $10^\circ$ slope on hardware.
     Throughout the paper, we investigate when MPM is useful for policy training and when it is not, and what it unlocks that reduced-order models cannot.
@@ -30,11 +30,11 @@
     To answer Q1, we evaluate three robotics tasks: locomotion (Sec.~\ref{sec:locomotion}), sand manipulation (Sec.~\ref{sec:manipulation}), and whole-body object transport (Sec.~\ref{sec:transport}).
     We demonstrate the benefit of MPM with respect to three axes: material flow, material deformation, and large inertial drag force.
 }
-\revision{We compare three policies trained on rough terrain with three different contact solvers: MuJoCo Warp (MJWarp), resistive force theory (RFT)~\cite{gmloco}, and MPM.}
-\mayank{The eval is done on full MPM right? Would be better to clarify and also explain briefly how the RFT/MPM params are tuned/related. Mainly to disambiguate that it is a sim tuning issue.}
-\junnosukereply{Is it clear now?}
+% \revision{We compare three policies trained on rough terrain with three different contact solvers: MuJoCo Warp (MJWarp), resistive force theory (RFT)~\cite{gmloco}, and MPM.}
+% \mayank{The eval is done on full MPM right? Would be better to clarify and also explain briefly how the RFT/MPM params are tuned/related. Mainly to disambiguate that it is a sim tuning issue.}
+% \junnosukereply{Is it clear now?}
 \revised{We use full MPM to evaluate three policies trained on rough terrain with three different contact solvers: MuJoCo Warp (MJWarp), resistive force theory (RFT)~\cite{gmloco}, and MPM.}
-\revised{Sand manipulation has no such baseline, because MJWarp and RFT cannot simulate the material that the task moves.}
+\revised{Sand manipulation has no such baseline, since MJWarp and RFT cannot simulate material handling.}
 % \revision{As metrics, we report the success rate, the velocity tracking error, and the stance foot velocity, which indicates foot slippage.}
 
 % \revision{We train all policies in IsaacLab~\cite{mittal2025isaaclab} on NVIDIA L40 GPUs with the domain randomization from Sec.~\ref{sec:env_design}.}
@@ -51,11 +51,12 @@
     }
 \revised{For locomotion and object transport we simulate physics at 200~Hz and control at 50~Hz. For sand shaping we simulate physics at 120~Hz and control at 30~Hz.}
 For the legged tasks, we use both the coupled MPM and MuJoCo Warp solver and MuJoCo Warp alone to expose the policy to both granular and hard ground, which we found necessary to generalize the policy across various terrain conditions.
-\mayank{Specify more the number of gpus used, learning iterations, and training time.}
-\junnosukereply{Added.}
+% \mayank{Specify more the number of gpus used, learning iterations, and training time.}
+% \junnosukereply{Added.}
 \Ye{It seems that you use way more GPUs and more hours to train the MPM policy. Is it a fair comparison with the other two baseline methods? 
 }
 \junnosukereply{Added justification.}
+\mayank{This might be better as a table instead?}
 % \revision{We generate the terrain mesh with the built-in terrain generator of IsaacLab and randomize the density and friction of the material.}
 % \revised{We generate the rough terrain mesh with the built-in terrain generator of IsaacLab.}
 
@@ -400,6 +401,7 @@ Future experiments will therefore take place in a natural outdoor environment, s
 \end{table}
 \mayank{Although you haven't tested, you can put image of the sand dune field scenario where you want to test it properly.}
 \junnosukereply{Added, but wondering if texts are enough.}
+\mayank{You can make it convincing that we are under review to receive access to this site. I think that makes it more convincing than just sounding like we are wishing.}
 
 \begin{figure}[t]
     \centering
