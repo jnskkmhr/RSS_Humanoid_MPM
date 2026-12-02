@@ -14,7 +14,7 @@ Streaming MPM bounds the simulation cost with three components: particle streami
 We attach a fixed-size pool of particles to each tracked body, such as the moving base or the feet of the robot, or an interacting object.
 We divide the terrain into tiles, and each pool covers the tiles around its tracked body.
 As the body moves, the pool unloads the tiles that leave it and recycles their particles into the tiles that enter it.
-The number of simulated particles therefore stays constant, and the simulation cost does not depend on the terrain size.
+The particle pool capacity stays fixed as the terrain grows.
 % (cut) Two design choices remain: how to initialize the particles of an entering tile, and which particles in the pool to update.
 % (cut) The tile cache and adaptive particle activation address these choices, respectively.
 
@@ -25,7 +25,7 @@ Without the tile cache, we spawn fresh particles whenever a tile enters the pool
 The per-particle cache saves the state of each particle in a leaving tile and restores it when the tile re-enters the pool, preserving terrain deformation on revisits (Fig.~\ref{fig:t1_history}, right).
 With the cache, the drag force drops on a revisited track as in full MPM, whereas without the cache the force stays at its value on fresh terrain (Fig.~\ref{fig:t1_history}, left).
 We initialize unvisited tiles from a precomputed sample of settled material.
-For tabletop sand shaping, we use a smaller cache. Once a tile outside the tool patch settles, we store the surface height and particle count of each column in host memory and reconstruct its grains when the tool returns.
+For tabletop sand shaping, the tile cache stores surface height and particle count per column for settled sand outside the tool patch. When the tool revisits a tile, we reconstruct its particles from these quantities.
 % (cut) Moving sand remains in the MPM solve until it settles.
 
 \textbf{Adaptive Particle Activation:}
@@ -70,7 +70,7 @@ MPM then advances the particles in contact with the proxy colliders and returns 
 % We train reinforcement learning policies across diverse tasks to demonstrate that our framework generalizes to diverse environments.
 % These tasks cover (1) walking, (2) soil manipulation, and (3) object transport.
 % We treat each task as a Markov decision process and train policies with proximal policy optimization (PPO)~\cite{ppo}.
-We train policies for (1) walking, (2) soil manipulation, and (3) object transport with proximal policy optimization (PPO)~\cite{ppo}.
+We train the walking and object transport policies with proximal policy optimization (PPO)~\cite{ppo}.
 % For the legged tasks, we use an asymmetric actor and critic~\cite{pinto2018asymmetric}, each a three-layer MLP with hidden sizes of (512, 256, 128) and ELU activations, and train on NVIDIA L40S GPUs with up to 2,560 parallel environments.
 For the legged tasks, we use an asymmetric actor and critic~\cite{pinto2018asymmetric}, each a three-layer MLP with hidden sizes of (512, 256, 128) and ELU activations.
 
@@ -90,31 +90,8 @@ We further apply random perturbations to the floating base of the robot and rand
 % The policy observes the joint states, the paddle pose, and an overhead heightmap of the granular surface, and outputs relative joint position targets; the reward combines the progress of material into the bin with penalties on spilled material and action magnitude.
 % \junnosuke{TODO: Max}
 
-\textbf{Goal-Conditioned Sand Shaping:}
-A Franka Panda uses a rounded end-effector tool to excavate and deposit sand on a $56\times70$~cm tabletop (Fig.~\ref{fig:teaser}).
-The goal is a sequence of surface heightmaps on the same bed. Each target adds a cut and a pile while retaining the geometry of earlier strokes (Fig.~\ref{fig:franka_patterns}).
-We generate targets by rotating, translating, or combining strokes measured in full MPM.
-The policy observes the arm state, tool pose, previous action, and two $28\times32$ heightmaps. One gives the measured surface relative to the preceding target (the flat bed for the first stroke). The other gives the height error relative to the current target.
-It commands position offsets for all seven arm joints.
-The reward measures progress separately in the excavation and deposition regions and penalizes changes to the surrounding surface.
-To advance \revised{to next target}, the arm must reduce both errors by half of the requested height change, preserve earlier strokes, and withdraw the tool from the settled surface.
-Training episodes start on a flat bed or from a physical snapshot of an unfinished stroke.
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\linewidth]{figures/franka_tabletop_patterns.pdf}
-    \caption{
-        \textbf{Staged manipulation on a persistent sand bed.} 
-        The first three maps show successive targets on one bed.
-        The fourth is a random target for a flat-bed start. Each map spans the same $56\times70$~cm tray. 
-        Blue denotes excavation and orange denotes deposition.
-        \junnosuke{Can we add this stage target to fig1 franka rendering? Like add small box frame that franka tracks.}
-        \Ye{this figure is also difficult to understand. What should the reader look at? What staged manipulation means? there is no text talking about stage. Can you explain a bit more about what excavation and deposition refers to.}
-        \junnosuke{Agree, this can be explained in the texts.}
-    }
-    \vspace{-5mm}
-    \label{fig:franka_patterns}
-\end{figure}
+\textbf{Tabletop Sand Shaping.} A Franka Panda moves a rounded pusher through a $56\times70$~cm sand bed (Fig.~\ref{fig:teaser}). The goal is to leave a cut along a commanded stroke and a ridge near its endpoint.
+The proposed policy observes the stroke endpoints, the arm and tool state, and local surface heights. It commands joint-position increments for all seven joints. After the tool lifts and the sand settles, we compare the surface with its pre-stroke height to measure the cut and ridge. Comparing policies trained with and without surface-height observations would test the value of deformation feedback for this task.
 
 \textbf{Object Transport:}
 We extend the humanoid locomotion task to object transport, where the robot pulls a rigid object with a mass of up to $15\mathrm{~kg}$.

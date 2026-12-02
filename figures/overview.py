@@ -185,7 +185,7 @@ TRAIN_X0, TRAIN_X1 = 0.10, 12.85
 ZERO_X0, ZERO_X1 = 13.15, 18.10
 box(TRAIN_X0, FY0, TRAIN_X1 - TRAIN_X0, FY1 - FY0, fc="white", ec=NAVY, lw=1.1, r=0.12, z=0)
 box(ZERO_X0, FY0, ZERO_X1 - ZERO_X0, FY1 - FY0, fc="white", ec=NAVY, lw=1.1, r=0.12, z=0)
-text((TRAIN_X0 + TRAIN_X1) / 2, 6.62, "Training in simulation", size=FS_TITLE, weight="bold")
+text((TRAIN_X0 + TRAIN_X1) / 2, 6.62, "Simulation", size=FS_TITLE, weight="bold")
 text((ZERO_X0 + ZERO_X1) / 2, 6.62, "Zero-shot transfer", size=FS_TITLE, weight="bold")
 
 # ============================================================================= tasks
