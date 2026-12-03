@@ -41,9 +41,9 @@ Particle NeRD realizes faster physics step than MPM, and a policy trained with i
 
 Our results support H1 where the material flows.
 The MPM policy follows lateral velocity commands more closely on soft material and transports heavier objects than the policies trained with rigid contact and with resistive force theory (RFT), whereas the RFT policy matches it in forward walking.
-For H2, streaming keeps the memory and step time independent of the terrain size and runs 16 times more environments per GPU, and it preserves the gait of a walking humanoid, with peak foot forces within 11\% of full MPM.
-For H3, all policies transfer to hardware and walk on a flat granular testbed and a $10^\circ$ slope, and the MPM policy tracks the linear velocity command more closely than the policies trained with rigid contact and RFT.
-For H4, Particle NeRD demonstrates three times faster physics steps than MPM, and a policy trained with it walks on slopes of up to $30^\circ$ in MPM.
+For H2, streaming MPM uses 9 times less memory and runs 16 times faster than full MPM on a 102~m terrain, fits 64 environments on one GPU against 4, and preserves the gait of a walking humanoid, with peak foot forces within 11\% of full MPM.
+For H3, all policies transfer to hardware and walk on a flat granular testbed and slopes of $10^\circ$ and $20^\circ$, and the MPM policy tracks the linear velocity command more closely than the policies trained with rigid contact and RFT on flat ground.
+For H4, Particle NeRD demonstrates three times faster simulation steps than MPM, and a policy trained with it walks on slopes of up to $30^\circ$ in MPM.
 
 \begin{figure*}[t]
     \centering

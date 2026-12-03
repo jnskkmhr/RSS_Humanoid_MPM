@@ -369,7 +369,7 @@ text(MX + BW / 2, MPM_Y + MPM_H - 0.19, "MPM", size=FS_BOX, weight="bold", color
 text(MX + BW / 2, NERD_Y + NERD_H - 0.19, "Particle NeRD", size=FS_BOX, weight="bold", color=NAVY)
 text(MX + BW / 2, NERD_Y + NERD_H - 0.56, "neural surrogate\nmodel of MPM", size=FS_SMALL, color=MUTED, linespacing=1.0)
 text(MX + BW / 2, (MPM_Y + NERD_Y + NERD_H) / 2, "or", size=FS_SMALL, color=MUTED, style="italic")
-arrow((MX + BW / 2, SY0), (MX + BW / 2, MPM_Y + MPM_H + 0.02), color=NAVY, lw=1.0)
+arrow((MX + 0.76 * BW, SY0), (MX + 0.76 * BW, MPM_Y + MPM_H + 0.02), color=NAVY, lw=1.0)  # right of the label above the box
 
 # MPM cartoon: particles on a background grid
 c, ncol, nrow = 0.26, 6, 2
@@ -405,29 +405,23 @@ for xa, ya in cols:
 arrow((MX + 0.62, ny), (ncx - 0.24, ny), lw=0.7, scale=4.5)
 arrow((ncx + 0.24, ny), (MX + BW - 0.62, ny), lw=0.7, scale=4.5)
 
-# solver coupling
-KX, KY, KW, KH = 6.20, 0.42, 1.75, 2.10
-yk = KY + KH / 2
+# solver coupling, drawn as proxy coupling: the rigid-body solver of the robot (source) sends the pose of its proxy
+# colliders to the particle solver (destination), which returns the contact force
 jx = MX + BW + 0.30
 elbow([(MX + BW, MPM_Y + MPM_H / 2), (jx, MPM_Y + MPM_H / 2), (jx, NERD_Y + NERD_H / 2), (MX + BW, NERD_Y + NERD_H / 2)], head=False)
-arrow((jx, yk), (KX - 0.02, yk), color=NAVY, lw=1.0)
-box(KX, KY, KW, KH, fc=PANEL)
-text(KX + KW / 2, KY + KH - 0.33, "Solver\ncoupling", size=FS_BOX, weight="bold", color=NAVY, linespacing=1.0)
-rect(KX + 0.14, KY + 0.12, KW - 0.28, 0.40, fc=SAND, ec=GRID, lw=0.5, z=2)
-sx, sy = lattice(KX + 0.14, KY + 0.12, KW - 0.28, 0.40, 16, 4, np.random.default_rng(4))
-dots(sx, sy, 0.026, NAVY, z=3)
-foot_x, foot_y = KX + KW / 2 - 0.36, KY + 0.47
-box(foot_x, foot_y, 0.72, 0.20, fc="#D9D9D9", ec="#4A4A4A", lw=0.8, r=0.05, z=4)
-ax.plot([foot_x + 0.24, foot_x + 0.36], [foot_y + 0.20, foot_y + 0.66], color="#4A4A4A", lw=2.6, solid_capstyle="round", zorder=4)
-ax.plot([foot_x + 0.24, foot_x + 0.36], [foot_y + 0.20, foot_y + 0.66], color="#D9D9D9", lw=1.5, solid_capstyle="round", zorder=4.1)
-arrow((KX + 0.30, foot_y + 0.26), (KX + 0.30, foot_y + 0.78), color=RED, lw=1.0, scale=5.5)
-text(KX + 0.30, foot_y + 0.90, "wrench", size=5.0, color=RED)
-arrow((KX + KW - 0.30, foot_y + 0.78), (KX + KW - 0.30, foot_y + 0.26), color=NAVY, lw=1.0, scale=5.5)
-text(KX + KW - 0.30, foot_y + 0.90, "pose", size=5.0, color=NAVY)
+RX, RY, RW, RH = 8.42, 0.30, 1.85, 2.50
+yk = (MPM_Y + MPM_H / 2 + NERD_Y + NERD_H / 2) / 2  # middle of the bracket that joins the two particle solvers
+SOURCE, DESTINATION = "#2E9C8A", "#2F7FC1"
+arrow((RX - 0.06, yk + 0.50), (jx + 0.06, yk + 0.50), color=DESTINATION, lw=1.3, rad=0.36, scale=8.0)
+arrow((jx + 0.06, yk - 0.50), (RX - 0.06, yk - 0.50), color=SOURCE, lw=1.3, rad=0.36, scale=8.0)
+kx = (jx + RX) / 2
+text(kx, yk + 1.13, r"$q_{\mathrm{proxy}}$", size=8.5, color=DESTINATION)
+text(kx, yk - 1.13, r"$f_{\mathrm{contact}}$", size=8.5, color=SOURCE)
+text(kx, yk, "Solver\ncoupling", size=FS_BOX, weight="bold", color=NAVY, linespacing=1.0)
+text(MX + 0.04, MPM_Y + MPM_H + 0.095, "Destination", size=6.0, color=DESTINATION, ha="left", weight="bold")
+text(RX + RW / 2, RY + RH + 0.095, "Source", size=6.0, color=SOURCE, weight="bold")
 
 # robot (figures/overview_robot.png, rendered by figures/overview_robot.py)
-RX, RY, RW, RH = 8.42, 0.30, 1.85, 2.50
-arrow((KX + KW + 0.03, yk), (RX - 0.03, yk), color=NAVY, lw=1.0, style="<|-|>")
 robot_box = box(RX, RY, RW, RH, fc="white")
 robot_image = Image.open(HERE / "overview_robot.png").convert("RGB")
 robot_h = RW * robot_image.size[1] / robot_image.size[0]

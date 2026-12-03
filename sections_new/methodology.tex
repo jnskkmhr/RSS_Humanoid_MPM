@@ -37,16 +37,17 @@ For locomotion and object transport, we train one policy per terrain model with 
 \textbf{Tasks:}
 All three tasks require sustained interaction with terrain that flows or deforms (Fig.~\ref{fig:teaser}).
 In \textbf{locomotion}, the Unitree G1 humanoid tracks linear and angular velocity commands of its floating base on rough terrain, and we measure the success rate and the velocity tracking error.
-In \textbf{sand shaping}, a Franka Panda moves a rounded pusher through a $56\times70$~cm sand bed. The goal is to leave a cut along a commanded stroke and a ridge near its endpoint.
 In \textbf{object transport}, the robot pulls a rigid object with a mass of up to $15\mathrm{~kg}$ at a commanded velocity, and we measure the success rate and the tether tension.
 The object is attached to the pelvis link by a tether, which we simulate as a virtual spring-damper force.
+In \textbf{soil manipulation}, a Franka Panda moves a rounded pusher through a $56\times70$~cm sand bed. The goal is to leave a cut along a commanded stroke and a ridge near its endpoint.
 
 \textbf{Physics solvers and terrain setup:}
-\mayank{The eval is done on full MPM right? Would be better to clarify and also explain briefly how the RFT/MPM params are tuned/related. Mainly to disambiguate that it is a sim tuning issue.}
+d
 We use full MPM to evaluate three policies trained on rough terrain with three different contact solvers: MJWarp, resistive force theory (RFT)~\cite{gmloco}, and MPM.
+MPM and RFT share the same friction and density values and the same randomization ranges, and the remaining RFT coefficients follow~\cite{gmloco} without further tuning.
 For the legged tasks, we train on both the coupled MPM and MJWarp solver and MJWarp alone, because MPM needs an enlarged collider margin on sand and a policy trained on it alone does not transfer to rigid ground.
 At episode termination in the legged tasks, we randomize the sand friction ($0.3 \sim 0.9$), grain density ($1000 \sim 3000\mathrm{~kg/m^3}$), Young's modulus ($10^7 \sim 10^9 \mathrm{~Pa}$), and yield pressure ($10^8 \sim 10^9 \mathrm{~Pa}$).
-For locomotion and object transport we simulate physics at 200~Hz and control at 50~Hz. For sand shaping we simulate physics at 120~Hz and control at 30~Hz.
+For locomotion and object transport we simulate physics at 200~Hz and control at 50~Hz. For soil manipulation we simulate physics at 120~Hz and control at 30~Hz.
 
 \textbf{Observations, actions, and rewards:}
 For the legged tasks, we use an asymmetric actor and critic~\cite{pinto2018asymmetric}, each a three-layer MLP with hidden sizes of (512, 256, 128) and ELU activations.
@@ -58,12 +59,12 @@ The action is the desired joint position offset from a nominal position, which i
 The reward function consists of task rewards for velocity command tracking and regularization penalties, such as joint position deviation and stance foot orientation.
 We further apply random perturbations to the floating base of the robot and randomize the IMU roll and pitch angle error, joint PD gains, foot friction, and torso mass.
 
-\noindent \textbf{(b) Sand shaping.}
-The proposed policy observes the stroke endpoints, the arm and tool state, and local surface heights. It commands joint-position increments for all seven joints. After the tool lifts and the sand settles, we compare the surface with its pre-stroke height to measure the cut and ridge. Comparing policies trained with and without surface-height observations would test the value of deformation feedback for this task.
-
-\noindent \textbf{(c) Object transport.}
+\noindent \textbf{(b) Object transport.}
 The observation and action spaces are the same as in the locomotion task, and we initialize the policy from the pretrained locomotion policy.
 For efficient exploration, we apply a success-driven object mass curriculum, in which the mass increases with the success rate of the current policy.
+
+\noindent \textbf{(c) Soil manipulation.}
+The proposed policy observes the stroke endpoints, the arm and tool state, and local surface heights. It commands joint-position increments for all seven joints. After the tool lifts and the sand settles, we compare the surface with its pre-stroke height to measure the cut and ridge. Comparing policies trained with and without surface-height observations would test the value of deformation feedback for this task.
 
 % \begin{figure}[t]
 %     \centering
@@ -86,7 +87,7 @@ We train the locomotion and object transport policies in IsaacLab~\cite{mittal20
 For locomotion, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 4,096 parallel environments in 10 hours, and the MPM policy on 40 GPUs with 2,560 parallel environments in 35 hours.
 For object transport, the MJWarp and RFT policies train for 20,000 iterations on 4 GPUs with 1,280 parallel environments in 6 and 8 hours, and the MPM policy on 40 GPUs with 1,280 parallel environments in 43 hours.
 MPM uses more GPUs as it requires more memory per environments, but the total environment samples are comparable to the other two baselines.
-\mayank{Specify more the number of gpus used, learning iterations, and training time.}
+% \mayank{Specify more the number of gpus used, learning iterations, and training time.}
 % \Ye{It seems that you use way more GPUs and more hours to train the MPM policy. Is it a fair comparison with the other two baseline methods?
 % }
 
