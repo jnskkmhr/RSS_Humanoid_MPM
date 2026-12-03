@@ -19,7 +19,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import PatchCollection
-from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, Rectangle
+from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, PathPatch, Rectangle
+from matplotlib.path import Path as MplPath
 from PIL import Image
 
 HERE = Path(__file__).parent
@@ -195,11 +196,21 @@ TH, TGAP = 1.83, 0.09
 text(TX + TW / 2, 6.15, "Tasks", size=FS_BOX, weight="bold", color=NAVY)
 tasks = [
     ("teaser_walk_sim.jpg", "Locomotion"),
-    ("teaser_manip_sim.jpg", "Sand manipulation"),
+    ("teaser_manip_workspace.jpg", "Sand manipulation"),
     ("teaser_tow_sim.jpg", "Object transport"),
 ]
 for k, (name, label) in enumerate(tasks):
     photo(name, TX, IMG_TOP - (k + 1) * TH - k * TGAP, TW, TH, label)
+
+# Vector callout on the Franka replay; the tail points to the commanded stroke on the sand.
+manip_y = IMG_TOP - 2 * TH - TGAP
+center = (TX + 0.82, manip_y + 0.36)
+tip = (TX + 1.83, manip_y + 0.47)
+arc = MplPath.arc(22, 352)
+outline = arc.vertices * (0.65, 0.20) + center
+balloon = MplPath(np.vstack((outline, tip, outline[0])), [*arc.codes, MplPath.LINETO, MplPath.CLOSEPOLY])
+ax.add_patch(PathPatch(balloon, facecolor="white", edgecolor=INK, linewidth=0.65, joinstyle="round", zorder=7))
+text(*center, "Target trench", size=FS_SMALL)
 
 # ============================================================================= streaming MPM
 SX0, SX1 = 3.45, 12.70

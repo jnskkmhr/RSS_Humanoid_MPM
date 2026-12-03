@@ -24,12 +24,13 @@
 
 % \mayank{You can state this more as: "While MPM coupling should ideally increase the simulation fideltiy compared to approximate or simplified models, in our experiments, we want to evaluate the performance and usefulness of such models for robotics."}
 We report the results for each of the four hypotheses in turn.
-We compare policies trained with MPM, MJWarp, and RFT on locomotion and object transport in simulation (H1, Sec.~\ref{sec:h1}), measure the cost and fidelity of streaming MPM against full MPM (H2, Sec.~\ref{sec:h2}), deploy the policies on hardware (H3, Sec.~\ref{sec:hardware}), and evaluate Particle NeRD against MPM (H4, Sec.~\ref{sec:nerd}).
+We compare policies trained with MPM, MJWarp, and RFT on locomotion and object transport in simulation (H1, Sec.~\ref{sec:h1}), measure the cost and fidelity of streaming MPM against full MPM (H2, Sec.~\ref{sec:h2}), and deploy the policies on hardware (H3, Sec.~\ref{sec:hardware})
+% and evaluate Particle NeRD against MPM (H4, Sec.~\ref{sec:nerd}).
 % \mayank{TODO: Tease these as early results and add what questions you want to investigate thoroughly. So it is clear from the start.}
 
 \subsection{H1: Benefit of MPM for Policy Learning}
 \label{sec:h1}
-We compare the terrain models on locomotion (Sec.~\ref{sec:locomotion}) and whole-body object transport (Sec.~\ref{sec:transport}), where material flow and drag affect the robot. We measure the simulation cost of tabletop sand shaping separately in Sec.~\ref{sec:manipulation}.
+We compare the terrain models on locomotion (Sec.~\ref{sec:locomotion}) and whole-body object transport (Sec.~\ref{sec:transport}), where material flow and drag affect the robot.
 
 \subsubsection*{Task1: Locomotion on Steeper Slopes and Softer Material}
 \label{sec:locomotion}
@@ -39,22 +40,6 @@ In forward walking, the RFT and MPM policies succeed in every trial on slopes up
 Under a lateral command, however, the velocity error of the MPM policy is 3.1 times lower than that of the RFT policy on the softest sand, and this gap is widest on the two softest sands (Fig.~\ref{fig:h1}, Task1 left).
 On the softest sand, the stance foot from the RFT policy moves 2.3 times faster than that of the MPM policy, and its foot on the side of travel rolls edge-down (Fig.~\ref{fig:h1}, Task1 right).
 Therefore, MPM brings little benefit in forward walking, where RFT is sufficient, and it matters in lateral walking, which is a more challenging task than forward walking.
-
-% Streaming MPM figure (H2). A two-column figure appears on the page after its place in the source, so it sits here to land on the page of the H2 text.
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=\textwidth]{figures/t1_streaming_g1.pdf}
-    \vspace{-6mm}
-    \caption{
-        \textbf{H2: Cost and fidelity of streaming MPM.}
-        \textbf{Left:} memory usage and step time in dragging a rigid box, against the terrain length (a, b) and against the number of environments (c, d), and in soil manipulation (e, f).
-        \textbf{Right:} force on the feet of a walking humanoid, summed over the left and right foot, against the phase of its path (g), and surface height error at the end of the run on four paths (h).
-        % \mayank{Specify the task in the caption/fig title.}
-        % \Ye{this figure is not easy to understand. Is this for the tabletop manipulation task? Why does it have a batterfly shape? What info do you want to deliver across the 3 figures?}
-    }
-    \label{fig:t1_streaming}
-    \vspace{-3mm}
-\end{figure*}
 
 \subsubsection*{Task2: Whole-Body Object Transport}
 \label{sec:transport}
@@ -71,6 +56,18 @@ At 15~kg, where only the MPM policy moves the object, the peak forward force on 
 % to the locomotion result." Just want to make taht this is a fair comparison.
 % }
 % \Ye{I feel that covering 3 examples in 5 pages is too much. If I could choose, I would consider removing the table top task or the object transport. The whole story is largely there if removing one of these two tasks. You might still keep the teaser figure to show all tasks, but use the limited space to only present details of two tasks.}
+
+\subsubsection*{Task3: Soil Manipulation }
+The Franka must cut a commanded trench and deposit a ridge at its endpoint. In Stage~2, we will measure the surface before each stroke and after the tool lifts and the sand settles. We will compare the target and achieved height changes using the mean absolute error in each region (Fig.~\ref{fig:franka_stroke_score}). We will test whether training with MPM yields smaller errors on real sand than training with a deformable height-field model (Sec.~\ref{sec:stage2}).
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/franka_stroke_score.pdf}
+    \vspace{-1.5mm}
+    \caption{\textbf{Scoring a prescribed Franka stroke in simulation.} Mean absolute height error over the outlined cells is 3.5~mm in the trench (blue) and 2.5~mm in the ridge (orange).}
+    \label{fig:franka_stroke_score}
+    \vspace{-2mm}
+\end{figure}
 
 % \subsubsection{Physics Accuracy of MPM}
 % \junnosuke{We probably need to cut this section as we do not have benefitial details coming from this analysis.}
@@ -106,11 +103,27 @@ At 15~kg, where only the MPM policy moves the object, the peak forward force on 
 %         \vspace{-3mm}
 % \end{figure}
 
+% Streaming MPM figure (H2). A two-column figure appears on the page after its place in the source, so it sits here to land on the page of the H2 text.
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/t1_streaming_g1.pdf}
+    \vspace{-6mm}
+    \caption{
+        \textbf{H2: Cost and fidelity of streaming MPM.}
+        \textbf{Left:} memory usage and step time in dragging a rigid box, against the terrain length (a, b) and against the number of environments (c, d), and in soil manipulation (e, f). For (e, f), we replay the same Franka joint commands once per solver on one L40 GPU using a 6~mm grid and identical material parameters.
+        \textbf{Right:} force on the feet of a walking humanoid, summed over the left and right foot, against the phase of its path (g), and surface height error at the end of the run on four paths (h).
+        % \mayank{Specify the task in the caption/fig title.}
+        % \Ye{this figure is not easy to understand. Is this for the tabletop manipulation task? Why does it have a batterfly shape? What info do you want to deliver across the 3 figures?}
+    }
+    \label{fig:t1_streaming}
+    \vspace{-3mm}
+\end{figure*}
+
 \subsection{H2: Cost and Fidelity of Streaming MPM}
 \label{sec:h2}
 \subsubsection{Compute Efficiency of Streaming MPM}
 We drive a rigid box ($0.2\times0.2\times0.1$~m, 10~kg) along prescribed trajectories and compare the simulation cost of streaming MPM with full MPM on one RTX~5090.
-\junnosuke{TODO: check Max's compute resource.}
+\junnosuke{TODO: unify resource to L40}
 
 \textbf{Streaming MPM bounds the compute cost and memory usage as the terrain grows.}
 We drag the box along a corridor 1.6~m wide in one environment and grow the corridor length from 3.2~m to 102.4~m (Fig.~\ref{fig:t1_streaming}a,b).
@@ -127,20 +140,14 @@ Streaming MPM runs 64 environments on one GPU at 5.8~ms per step and environment
 
 \subsubsection{Streaming in a Bounded Workspace}
 \label{sec:manipulation}
-\textbf{Streaming MPM delivers $5.8\times$ the throughput of full MPM for a tabletop task.}
-In the Franka tabletop setup shown in Fig.~\ref{fig:teaser}, we replay the same joint commands on full MPM and streaming MPM on one L40 GPU, with a 6~mm grid and identical material parameters.
-We do not use adaptive particle activation in this test.
-Full MPM updates all 901,320 material points in the sand bed at every physics step.
-It takes 147~ms per control step with a peak GPU memory of 10.46~GiB.
-Streaming MPM uses a $13\times13$ patch of 12~mm tiles (15.6~cm per side) that follows the tool.
-It simulates at most 57,466 material points at a time, 6.4\% of the full bed.
-It takes 25~ms per control step with a peak GPU memory of 3.24~GiB (Fig.~\ref{fig:t1_streaming}e,f).
+\textbf{On the prescribed Franka stroke, streaming MPM delivers $5.8\times$ the throughput of full MPM and uses about one third of its peak GPU memory} (Fig.~\ref{fig:t1_streaming}e,f).
+The square patch follows the tool, spans 15.6~cm per side, and holds at most 6.4\% of the bed's material points during the stroke.
 
 % Merged into the streaming figure (panels e and f).
 % \begin{figure}[t]
 %     \centering
 %     \includegraphics[width=\linewidth]{figures/franka_simulation_cost.pdf}
-%     \caption{\textbf{Simulation cost of a prescribed Franka stroke.} The image shows the rounded pusher in contact with the sand during a full-MPM replay. On one NVIDIA L40, we compare full and streaming MPM using the same sequence of joint commands. We time the last 144 of 180 control steps and measure peak GPU memory from initialization onward. Each solver ran once.}
+%     \caption{\textbf{Simulation cost of a prescribed Franka stroke.} The image shows the rounded tool in contact with the sand during a full-MPM replay. On one NVIDIA L40, we compare full and streaming MPM using the same sequence of joint commands. We time the last 144 of 180 control steps and measure peak GPU memory from initialization onward. Each solver ran once.}
 %     \label{fig:franka_simulation_cost}
 % \end{figure}
 
@@ -186,27 +193,27 @@ On the $10^\circ$ slope, the MPM policy has the lowest forward velocity error an
         Policy & $v_x$ & $v_y$ & $\omega_z$ & $v_x$ & $v_y$ & $\omega_z$ & $v_x$ & $v_y$ & $\omega_z$ \\
         \midrule
         MJWarp & 0.162 & 0.138 & \textbf{0.223} & 0.457 & 0.398 & 0.287 & 0.510 & 0.437 & 0.254 \\
-        RFT & 0.155 & 0.130 & 0.228 & 0.425 & 0.389 & 0.263 & \textbf{0.507} & 0.424 & 0.246 \\
+        RFT & 0.155 & 0.130 & 0.228 & 0.425 & \textbf{0.389} & 0.263 & \textbf{0.507} & 0.424 & \textbf{0.246} \\
         MPM & \textbf{0.135} & \textbf{0.102} & 0.267 & \textbf{0.390} & 0.437 & \textbf{0.261} & 0.508 & \textbf{0.359} & 0.276 \\
-        NeRD & 0.251 & 0.200 & 0.269 & 0.451 & \textbf{0.378} & 0.263 & 0.536 & 0.485 & \textbf{0.201} \\
+        % NeRD & 0.251 & 0.200 & 0.269 & 0.451 & \textbf{0.378} & 0.263 & 0.536 & 0.485 & \textbf{0.201} \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-\subsection{H4: Particle NeRD}
-\label{sec:nerd}
-We report the physics speed gain and the memory reduction of Particle NeRD compared to MPM, and the performance of its policy in MPM and on hardware.
+% \subsection{H4: Particle NeRD}
+% \label{sec:nerd}
+% We report the physics speed gain and the memory reduction of Particle NeRD compared to MPM, and the performance of its policy in MPM and on hardware.
 
-\textbf{Particle NeRD demonstrates three times faster simulation steps and four times less memory than MPM.}
-A simulation step with Particle NeRD is 2.9 times faster than with MPM, and it uses 4.2 times less GPU memory.
-Both simulators run the same terrain, sand, and walking policy on one L40 GPU with 64 environments.
+% \textbf{Particle NeRD demonstrates three times faster simulation steps and four times less memory than MPM.}
+% A simulation step with Particle NeRD is 2.9 times faster than with MPM, and it uses 4.2 times less GPU memory.
+% Both simulators run the same terrain, sand, and walking policy on one L40 GPU with 64 environments.
 
-\textbf{A policy trained with Particle NeRD transfers to MPM and to hardware.}
-Next, we evaluate the policy trained with Particle NeRD in MPM and on hardware.
-In MPM, the Particle NeRD policy generalizes to diverse materials and terrain slopes as the MPM policy does.
-It succeeds in every trial on five flat ground materials and on every slope from $-30^\circ$ to $+30^\circ$, whereas the MJWarp policy fails in every trial from $+25^\circ$.
-Its walking speed stays within 15\% of the commanded speed.
-Under a lateral command, it stands in every trial and reaches 86\% of the lateral speed of the MPM policy on flat sand.
-On hardware, we evaluate the Particle NeRD policy on the same setup as the MPM policy.
-On the slopes, its forward velocity error is within 16\% of that of the MPM policy, and on the $10^\circ$ slope its lateral velocity error is 14\% lower (Table~\ref{tab:hw_tracking}).
-On flat ground, its linear velocity errors are 1.9 times those of the MPM policy.
+% \textbf{A policy trained with Particle NeRD transfers to MPM and to hardware.}
+% Next, we evaluate the policy trained with Particle NeRD in MPM and on hardware.
+% In MPM, the Particle NeRD policy generalizes to diverse materials and terrain slopes as the MPM policy does.
+% It succeeds in every trial on five flat ground materials and on every slope from $-30^\circ$ to $+30^\circ$, whereas the MJWarp policy fails in every trial from $+25^\circ$.
+% Its walking speed stays within 15\% of the commanded speed.
+% Under a lateral command, it stands in every trial and reaches 86\% of the lateral speed of the MPM policy on flat sand.
+% On hardware, we evaluate the Particle NeRD policy on the same setup as the MPM policy.
+% On the slopes, its forward velocity error is within 16\% of that of the MPM policy, and on the $10^\circ$ slope its lateral velocity error is 14\% lower (Table~\ref{tab:hw_tracking}).
+% On flat ground, its linear velocity errors are 1.9 times those of the MPM policy.

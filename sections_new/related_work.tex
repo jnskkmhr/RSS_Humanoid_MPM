@@ -4,7 +4,7 @@
 \subsection{Particle Simulation}
 The discrete element method (DEM)~\cite{dem} explicitly models inter-grain interactions and offers high fidelity, but its computational cost restricts it to small-scale offline analysis.
 The material point method (MPM)~\cite{mpm,apic,sand} represents material with particles that carry history-dependent state and resolves deformation on a background grid, and mixed MPM~\cite{daviet2026mixedmpm} further enables implicit integration of stiff elastoplastic material with frictional rigid-body coupling.
-Nevertheless, MPM remains computationally expensive for large terrains and for the thousands of parallel environments often used for efficient RL training, and we address this cost with streaming MPM, which restricts the simulated domain to the region around the robot.
+Nevertheless, MPM remains computationally expensive for large terrains and for the thousands of parallel environments often used for efficient RL training. We address this cost with streaming MPM, which restricts the simulated domain to the region around the robot.
 
 \subsection{Reinforcement Learning on Deformable Terrain}
 Reduced-order contact models, such as jammed granular cone models~\cite{choi,luo2025mild} and resistive force theory (RFT)~\cite{rft,agarwal2023rft3d,gmloco}, are a common choice for fast and massively parallel policy training for deformable terrain, and have achieved successful sim-to-real transfer for quadrupedal and bipedal locomotion.

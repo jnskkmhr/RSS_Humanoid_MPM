@@ -18,15 +18,15 @@ MPM represents both explicitly, so it captures granular flow, plastic deformatio
 Whether this yields better policies, and if so when, remains an open question.
 
 In this work, we introduce streaming MPM, which is built upon mixed MPM~\cite{daviet2026mixedmpm} and simulates only the terrain around the target bodies to scale to large terrains.
-To further reduce the simulation cost, we propose Particle Neural Robot Dynamics (Particle NeRD), a neural surrogate model that predicts particle displacement from particle history and object-particle contact information, and recovers the rigid-body reaction wrench.
-With this framework, we test four hypotheses on humanoid rough-terrain walking, soil manipulation, and object transport.
+% To further reduce the simulation cost, we propose Particle Neural Robot Dynamics (Particle NeRD), a neural surrogate model that predicts particle displacement from particle history and object-particle contact information, and recovers the rigid-body reaction wrench.
+With this framework, we test three hypotheses on humanoid rough-terrain walking, soil manipulation, and object transport.
 
 % The hypotheses are set without the stretchable space that IEEEtran puts between paragraphs.
 % {\setlength{\parskip}{0pt}%
 
 \smallskip
-\noindent \textbf{H1: MPM benefits policy learning where the terrain flows and deforms.}
-Policies trained with MPM outperform policies trained with a rigid contact model and a reduced-order model.
+\noindent \textbf{H1: MPM benefits policy learning by simulating granular flow and plastic deformation.}
+Policies trained with MPM outperform policies trained with a rigid contact model, where the ground does not deform, and with a reduced-order model, where the foot sinks but the sand around it stays in place.
 
 \noindent \textbf{H2: Streaming makes MPM tractable for policy learning.}
 Streaming bounds the compute and memory cost of MPM as the terrain and the number of environments grow, and preserves simulation fidelity of full MPM.
@@ -34,16 +34,30 @@ Streaming bounds the compute and memory cost of MPM as the terrain and the numbe
 \noindent \textbf{H3: MPM enables zero-shot sim-to-real transfer.}
 On a granular testbed, the MPM policy walks and tracks the linear velocity command more closely than the policies trained with the other two models.
 
-\noindent \textbf{H4: A neural surrogate further speeds up the simulation.}
-Particle NeRD realizes faster physics step than MPM, and a policy trained with it transfers to MPM.
+% \noindent \textbf{H4: A neural surrogate further reduces the simulation cost.}
+% Particle NeRD runs a faster simulation step and uses less memory than MPM, and a policy trained with it transfers to MPM and to hardware.
 
 \smallskip
 
-Our results support H1 where the material flows.
-The MPM policy follows lateral velocity commands more closely on soft material and transports heavier objects than the policies trained with rigid contact and with resistive force theory (RFT), whereas the RFT policy matches it in forward walking.
-For H2, streaming MPM uses 9 times less memory and runs 16 times faster than full MPM on a 102~m terrain, fits 64 environments on one GPU against 4, and preserves the gait of a walking humanoid, with peak foot forces within 11\% of full MPM.
-For H3, all policies transfer to hardware and walk on a flat granular testbed and slopes of $10^\circ$ and $20^\circ$, and the MPM policy tracks the linear velocity command more closely than the policies trained with rigid contact and RFT on flat ground.
-For H4, Particle NeRD demonstrates three times faster simulation steps than MPM, and a policy trained with it walks on slopes of up to $30^\circ$ in MPM.
+% For H1, MPM benefits policy learning in challenging tasks including lateral walking on soft sand and transport of heavy objects
+% The MPM policy follows a lateral velocity command on the softest sand with 3.1 times lower velocity error than the policy trained with resistive force theory (RFT), and it is the only policy that moves a 15~kg object.
+% For forward walking, a reduced-order model is sufficient, since the RFT policy traverses the same slopes and materials as the MPM policy.
+% For H2, streaming makes parallel policy training with MPM tractable on large terrain.
+% Streaming MPM uses 9 times less memory and runs 16 times faster than full MPM on a 102~m terrain, and fits 64 environments on one GPU against 4.
+% This lower cost keeps the fidelity of full MPM, with the gait of a walking humanoid preserved and peak foot forces within 11\%.
+% For H3, the MPM policy transfers zero-shot to real granular terrain.
+% It walks on a granular testbed at slopes of up to $20^\circ$, and its advantage under a lateral command carries over to hardware, with 22\% lower lateral velocity error than the RFT policy on flat ground.
+% % For H4, Particle NeRD demonstrates three times faster simulation steps than MPM, and a policy trained with it walks on slopes of up to $30^\circ$ in MPM.
+% For H4, Particle NeRD lowers the simulation cost further and trains a policy that transfers to MPM and to hardware.
+% It demonstrates three times faster simulation steps and four times less GPU memory usage than MPM, and its policy walks on slopes of up to $30^\circ$ in MPM.
+
+For H1, MPM benefits policy learning in challenging tasks.
+The MPM policy tracks a lateral velocity command on the softest sand with 3.1 times lower error than the policy trained with resistive force theory (RFT), and it is the only policy that moves a 15~kg object.
+For forward walking, a reduced-order model is sufficient.
+For H2, streaming makes parallel policy training with MPM tractable on large terrain, using 9 times less memory and running 16 times faster than full MPM on a 102~m terrain.
+It preserves the simulation fidelity of full MPM, with peak foot forces within 11\% and terrain deformation within 2~cm.
+For H3, the MPM policy transfers zero-shot to a granular testbed at slopes of up to $20^\circ$, with 22\% lower lateral velocity error than the RFT policy on flat ground.
+% For H4, Particle NeRD demonstrates three times faster simulation steps and four times less GPU memory usage than MPM, and a policy trained with it transfers to MPM and to hardware.
 
 \begin{figure*}[t]
     \centering
@@ -52,6 +66,8 @@ For H4, Particle NeRD demonstrates three times faster simulation steps than MPM,
     \caption{
         \textbf{Robot learning on particle simulation.}
         We simulate locomotion, tabletop sand shaping, and object transport (left) with the granular and rigid-body solvers shown in the center. We deploy the walking policies on hardware without further training (right).
+        \junnosuke{TODO: put 20deg pic and label angle.}
+        \junnosuke{TODO: remove NeRD}
     }
     \label{fig:teaser}
     \vspace{-3mm}

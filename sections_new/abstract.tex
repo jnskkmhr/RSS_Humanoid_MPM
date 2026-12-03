@@ -1,12 +1,16 @@
 % !TEX root = ../paper_new.tex
 \begin{abstract}
 Reinforcement learning (RL) in massively parallel simulation has enabled legged locomotion and loco-manipulation on rigid terrain, yet its extension to granular media such as sand and snow remains limited.
-Reduced-order contact models cannot represent displaced material and persistent deformation.
-Particle simulation captures both, but existing work on policy learning with particles is confined to a bounded workspace.
-Furthermore, it remains unclear whether the higher fidelity in physics simulation benefits RL policy learning.
-To answer this question, we introduce streaming MPM, which restricts the updates of the material point method (MPM) to the region around the robot and enables parallel policy training over unbounded terrain.
-We further introduce Particle NeRD, a neural surrogate that accelerates material updates.
-We compare terrain models for humanoid walking and object transport, and deploy the walking policies on hardware.
-We find that MPM is beneficial where the material flows, such as on slopes and soft material, with the largest effect during sideways motion.
-In object transport, MPM captures the large inertial drag on the towed object. On a tabletop, streaming MPM simulates a prescribed Franka sand-shaping motion $5.8\times$ faster than full MPM.
+Reduced-order contact models have been used for their speed, but they lack physical fidelity such as material displacement and persistent deformation.
+Particle simulation captures both, but its cost has confined policy learning to a bounded workspace, which leaves locomotion and loco-manipulation unexplored.
+It also remains unclear whether this fidelity benefits RL policy learning.
+We introduce streaming MPM, which restricts the updates of the material point method (MPM) to the region around the robot and makes parallel policy training tractable on large terrain.
+Streaming benefits both large terrain and a bounded workspace, running 16 times faster than MPM without streaming on a 102~m terrain and 5.8 times faster in soil manipulation on a $56\times70$~cm tabletop.
+With streaming MPM, we train policies for humanoid walking and object transport with rigid contact, a reduced-order model, and MPM as the terrain physics.
+We then compare the resulting policies in MPM and deploy the walking policies on hardware.
+We find that MPM benefits policy learning in challenging tasks, such as lateral walking on soft sand and transport of heavy objects, whereas a reduced-order model is sufficient for forward walking.
+In these tasks, the MPM policy tracks the velocity command with up to three times lower error and is the only policy that moves a 15~kg object.
+\junnosuke{TODO: conclusion for soil manipulation.}
+On hardware, the MPM walking policy transfers zero-shot to a granular testbed with slopes up to $20^\circ$.
+For Stage 2, we plan hardware experiments on natural sand dunes and on object transport and soil manipulation.
 \end{abstract}
