@@ -91,7 +91,9 @@ We further apply random perturbations to the floating base of the robot and rand
 % \junnosuke{TODO: Max}
 
 \textbf{Tabletop Sand Shaping.} A Franka Panda moves a rounded pusher through a $56\times70$~cm sand bed (Fig.~\ref{fig:teaser}). The goal is to leave a cut along a commanded stroke and a ridge near its endpoint.
-The proposed policy observes the stroke endpoints, the arm and tool state, and local surface heights. It commands joint-position increments for all seven joints. After the tool lifts and the sand settles, we compare the surface with its pre-stroke height to measure the cut and ridge. Comparing policies trained with and without surface-height observations would test the value of deformation feedback for this task.
+The proposed policy observes the stroke endpoints, the arm and tool state, and local surface heights. It commands joint-position increments for all seven joints. After the tool lifts and the sand settles, we compare the surface with its pre-stroke height to measure the cut and ridge. We compute the height observations and cut-and-fill reward from the MPM particles because the rigid and RFT terrain models used here keep the surface geometry fixed.
+
+\emph{Surface feedback ablation (Q1).} We expect surface feedback to help most on previously disturbed beds, where the same tool motion can displace different amounts of sand. We will train two policies in MPM with the same reward and sample budget. Only one will observe local surface heights, and neither will receive the cut-and-fill progress computed from those heights. We will compare their settled cut-depth and ridge-height errors on identical held-out strokes from flat and disturbed starts.
 
 \textbf{Object Transport:}
 We extend the humanoid locomotion task to object transport, where the robot pulls a rigid object with a mass of up to $15\mathrm{~kg}$.

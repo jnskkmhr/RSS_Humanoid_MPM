@@ -64,7 +64,7 @@ The observation and action spaces are the same as in the locomotion task, and we
 For efficient exploration, we apply a success-driven object mass curriculum, in which the mass increases with the success rate of the current policy.
 
 \noindent \textbf{(c) Soil manipulation.}
-The proposed policy observes the stroke endpoints, the arm and tool state, and local surface heights. It commands joint-position increments for all seven joints. After the tool lifts and the sand settles, we compare the surface with its pre-stroke height to measure the cut and ridge. Comparing policies trained with and without surface-height observations would test the value of deformation feedback for this task.
+The proposed policy observes the stroke endpoints, the arm and tool state, and local surface heights. It commands joint-position increments for all seven joints. After the tool lifts and the sand settles, we compare the surface with its pre-stroke height to measure the cut and ridge. We compute the height observations and cut-and-fill reward from the MPM particles because the rigid and RFT terrain models used here keep the surface geometry fixed.
 
 % \begin{figure}[t]
 %     \centering
