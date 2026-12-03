@@ -9,6 +9,8 @@ Future experiments will therefore take place in a natural outdoor environment, s
 % \mayank{Although you haven't tested, you can put image of the sand dune field scenario where you want to test it properly.}
 % There we will test slopes of $25^\circ$ and above, softer sand, and lateral walking, which are the conditions that separate the three policies in simulation.
 
+\textbf{Surface feedback for sand shaping (H1).} We expect surface feedback to help most on previously disturbed beds, where the same tool motion can displace different amounts of sand. We will train two policies in MPM with the same reward and sample budget. Only one will observe local surface heights, and neither will receive the cut-and-fill progress computed from those heights. We will compare their settled cut-depth and ridge-height errors on identical held-out strokes from flat and disturbed starts.
+
 \textbf{Streaming MPM (H2):}
 We will resolve the firmer response of the cached sand against full MPM, so that the foot sinkage and the track depth agree.
 
