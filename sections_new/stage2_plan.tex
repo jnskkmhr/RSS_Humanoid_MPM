@@ -11,10 +11,8 @@ We will also extend the hardware experiments from locomotion to object transport
 % \mayank{Although you haven't tested, you can put image of the sand dune field scenario where you want to test it properly.}
 % There we will test slopes of $25^\circ$ and above, softer sand, and lateral walking, which are the conditions that separate the three policies in simulation.
 
-\textbf{Surface feedback for soil manipulation (H1):}
-We will evaluate whether observing the sand surface improves soil manipulation.
-We compare two policies trained in MPM to shape the sand bed into a target surface, such as a T-shaped trench.
-The perceptive policy observes the height error between the measured surface and the target surface.
-The blind policy follows the tool trajectory that generated the target surface on a flat bed, without surface observations.
-On a flat bed, this trajectory reproduces the target.
-We will compare the height error of the final surface on flat beds and on previously disturbed beds, where the same tool motion displaces different amounts of sand.
+\textbf{Soil manipulation on unseen shapes (H1).}
+We will train on single straight strokes and test the same policy on unseen shapes by sequencing stroke endpoints, for example to cut a T-shaped trench without resetting the bed.
+We will compare streaming MPM with a deformable height-field model that redistributes sand and computes tool forces analytically, matching policy observations, rewards, and training budgets.
+A blind trajectory tracker trained in MPM will test the role of surface feedback.
+On flat and disturbed real beds, overhead depth maps taken before shaping and after settling can quantify mean absolute error in the target trench and ridge height changes separately.
