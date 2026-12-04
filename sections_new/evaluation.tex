@@ -59,23 +59,22 @@ At 15~kg, where only the MPM policy moves the object, the peak forward force on 
 
 \subsubsection*{Task3: Soil Manipulation}
 \junnosuke{TODO: Add Max's preliminary perceptive policy results here.}
-As a preliminary result, we replay a prescribed tool stroke of the Franka in MPM and score the sand surface that it leaves against a target surface (Fig.~\ref{fig:franka_stroke_score}).
-We measure the surface before the stroke and after the tool lifts and the sand settles.
-The stroke cuts a trench and deposits a ridge at its end, and the mean absolute height error is 3.5~mm in the trench and 2.5~mm in the ridge.
-In Stage~2, we will train the perceptive and the blind policy and compare them on this error on flat and previously disturbed beds (Sec.~\ref{sec:stage2}).
+As a preliminary result, we train the perceptive policy in MPM to shape a flat sand bed into a \junnosuke{TODO: shape} trench (Fig.~\ref{fig:franka_stroke_score}).
+The policy matches the target surface within \junnosuke{TODO: X}~mm of height error.
+In Stage~2, we will train the blind policy and compare the two policies on this error on flat and previously disturbed beds (Sec.~\ref{sec:stage2}).
 
-\begin{figure}[!htb]
-    \centering
-    \includegraphics[width=\columnwidth]{figures/franka_stroke_score.pdf}
-    \vspace{-5mm}
-    \caption{
-        \textbf{Scoring a prescribed Franka stroke in simulation.} 
-        Mean absolute height error over the outlined cells is 3.5~mm in the trench (blue) and 2.5~mm in the ridge (orange).
-        \junnosuke{Replace with franka policy figure (timelapse of soil manipulation etc.)}
-    }
-    \label{fig:franka_stroke_score}
-    \vspace{-4mm}
-\end{figure}
+% \begin{figure}[!htb]
+%     \centering
+%     \includegraphics[width=\columnwidth]{figures/franka_stroke_score.pdf}
+%     \vspace{-5mm}
+%     \caption{
+%         \textbf{Scoring a prescribed Franka stroke in simulation.} 
+%         Mean absolute height error over the outlined cells is 3.5~mm in the trench (blue) and 2.5~mm in the ridge (orange).
+%         \junnosuke{Replace with franka policy figure (timelapse of soil manipulation etc.)}
+%     }
+%     \label{fig:franka_stroke_score}
+%     \vspace{-4mm}
+% \end{figure}
 
 % \subsubsection{Physics Accuracy of MPM}
 % \junnosuke{We probably need to cut this section as we do not have benefitial details coming from this analysis.}
@@ -148,8 +147,9 @@ Streaming MPM runs 64 environments on one GPU at 5.8~ms per step and environment
 
 \subsubsection{Streaming in a Bounded Workspace}
 \label{sec:manipulation}
-\textbf{On the prescribed Franka stroke, streaming MPM delivers $5.8\times$ the throughput of full MPM and uses about one third of its peak GPU memory} (Fig.~\ref{fig:t1_streaming}e,f).
+\textbf{In soil manipulation with a bounded workspace, streaming MPM runs 5.8 times faster than full MPM and uses 3.2 times less peak GPU memory} (Fig.~\ref{fig:t1_streaming}e,f).
 The square patch follows the tool, spans 15.6~cm per side, and holds at most 6.4\% of the bed's material points during the stroke.
+Thus, streaming MPM is effective not only on large terrain but also in a bounded workspace.
 
 % Merged into the streaming figure (panels e and f).
 % \begin{figure}[t]
@@ -180,13 +180,25 @@ Streaming bounds the compute and memory cost of MPM, and it keeps the gait, the 
 \label{sec:hardware}
 We deploy MPM and baseline policies on a Unitree G1 humanoid, where each policy outputs joint position targets at 50~Hz which is tracked by the low-level PD controller.
 The testbed is 3~m long and filled with regolith simulant to a depth of 12~cm, and a tiltable trailer sets its slope angle (Fig.~\ref{fig:teaser}, top right).
-All policies traverse the flat testbed and slopes of $10^\circ$ and $20^\circ$.
+All policies traverse the flat testbed and slopes of $10^\circ$ and $20^\circ$ (Fig.~\ref{fig:hw_slopes}).
 The hardware results agree with the simulation, where the MPM policy tracks the linear velocity command most closely on flat ground, followed by the RFT policy and then the MJWarp policy (Table~\ref{tab:hw_tracking}).
 The lateral velocity error of the MPM policy is 22\% lower than that of the RFT policy on flat ground and 15\% lower on the $20^\circ$ slope.
 On the $10^\circ$ slope, the MPM policy has the lowest forward velocity error and the RFT policy the lowest lateral velocity error.
-\junnosuke{
-    TODO: accurately report performance degradation on 20deg slope with reasonable explanation. Shallow sand etc.
-}
+On the $20^\circ$ slope, the forward velocity error rises to 0.51~m/s for all three policies.
+The testbed holds a shallow layer of sand on a rigid floor, so the feet reach the floor and the terrain behaves like a slippery rigid surface.
+In Stage~2, we will repeat the experiment on deeper sand, where the sand alone supports the foot as in the MPM simulation (Sec.~\ref{sec:stage2}).
+
+\begin{figure}[t]
+    \centering
+    \vspace{-3mm}
+    \includegraphics[width=\columnwidth]{figures/hw_slopes.pdf}
+    \caption{
+        \textbf{Hardware experiments.}
+        The MPM policy on the testbed, where velocity tracking degrades at $20^\circ$ (red).
+    }
+    \label{fig:hw_slopes}
+    % \vspace{-3mm}
+\end{figure}
 
 \begin{table}[t]
     \centering
@@ -208,6 +220,7 @@ On the $10^\circ$ slope, the MPM policy has the lowest forward velocity error an
         % NeRD & 0.251 & 0.200 & 0.269 & 0.451 & \textbf{0.378} & 0.263 & 0.536 & 0.485 & \textbf{0.201} \\
         \bottomrule
     \end{tabular}
+    \vspace{-3mm}
 \end{table}
 
 % \subsection{H4: Particle NeRD}
