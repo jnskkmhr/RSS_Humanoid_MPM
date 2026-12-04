@@ -1,6 +1,6 @@
 % !TEX root = ../paper_new.tex
 \begin{abstract}
-Reinforcement learning (RL) in massively parallel simulation has enabled legged locomotion and loco-manipulation on rigid terrain, yet its extension to granular media such as sand and snow remains limited.
+Reinforcement learning (RL) in massively parallelized simulation has enabled legged locomotion and loco-manipulation on rigid terrain, yet its extension to granular media such as sand and snow remains limited.
 Reduced-order contact models have been used for their speed, but they lack physical fidelity such as material displacement and persistent deformation.
 Particle simulation captures both, but its cost has confined policy learning to a bounded workspace, and it remains unclear whether this fidelity benefits RL policy learning.
 We introduce streaming MPM, which restricts the updates of the material point method (MPM) to the region around the robot and makes parallel policy training tractable on large terrain.
