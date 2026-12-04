@@ -58,10 +58,10 @@ At 15~kg, where only the MPM policy moves the object, the peak forward force on 
 % \Ye{I feel that covering 3 examples in 5 pages is too much. If I could choose, I would consider removing the table top task or the object transport. The whole story is largely there if removing one of these two tasks. You might still keep the teaser figure to show all tasks, but use the limited space to only present details of two tasks.}
 
 \subsubsection*{Task3: Soil Manipulation}
-\junnosuke{TODO: Add Max's preliminary perceptive policy results here.}
-As a preliminary result, we train the perceptive policy in MPM to shape a flat sand bed into a \junnosuke{TODO: shape} trench (Fig.~\ref{fig:franka_stroke_score}).
-The policy matches the target surface within \junnosuke{TODO: X}~mm of height error.
-In Stage~2, we will train the blind policy and compare the two policies on this error on flat and previously disturbed beds (Sec.~\ref{sec:stage2}).
+\textbf{The Franka policy learned to cut a trench and form a ridge on forward strokes.}
+In our flat-bed simulation evaluation, the policy trained in streaming MPM completed all 12 strokes directed straight or diagonally away from the robot base (four per heading).
+These strokes were 4.5--5.0~cm long and started within 8~mm of the tool tip in the horizontal plane. After the tool lifted, the mean cut depth was at least 3~mm and the mean ridge height was at least 2~mm in their respective target regions.
+In Stage~2, we will compare the final surface-height error of the perceptive and blind policies on flat and previously disturbed beds (Sec.~\ref{sec:stage2}).
 
 % \begin{figure}[!htb]
 %     \centering
@@ -188,18 +188,6 @@ On the $20^\circ$ slope, the forward velocity error rises to 0.51~m/s for all th
 The testbed holds a shallow layer of sand on a rigid floor, so the feet reach the floor and the terrain behaves like a slippery rigid surface.
 In Stage~2, we will repeat the experiment on deeper sand, where the sand alone supports the foot as in the MPM simulation (Sec.~\ref{sec:stage2}).
 
-\begin{figure}[t]
-    \centering
-    \vspace{-3mm}
-    \includegraphics[width=\columnwidth]{figures/hw_slopes.pdf}
-    \caption{
-        \textbf{Hardware experiments.}
-        The MPM policy on the testbed, where velocity tracking degrades at $20^\circ$ (red).
-    }
-    \label{fig:hw_slopes}
-    % \vspace{-3mm}
-\end{figure}
-
 \begin{table}[t]
     \centering
     \caption{
@@ -222,6 +210,17 @@ In Stage~2, we will repeat the experiment on deeper sand, where the sand alone s
     \end{tabular}
     \vspace{-3mm}
 \end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/hw_slopes.pdf}
+    \caption{
+        \textbf{Hardware experiments.}
+        The MPM policy on the testbed, where velocity tracking significantly degrades at $20^\circ$ (red).
+    }
+    \label{fig:hw_slopes}
+    \vspace{-2mm}
+\end{figure}
 
 % \subsection{H4: Particle NeRD}
 % \label{sec:nerd}

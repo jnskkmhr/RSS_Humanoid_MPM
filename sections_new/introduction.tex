@@ -1,6 +1,6 @@
 % !TEX root = ../paper_new.tex
 \section{Introduction}
-Field applications such as search and rescue and planetary exploration require robots that operate on sandy, dusty, and rough terrain, including dunes and craters.
+Field applications such as search and rescue and planetary exploration require robots operate on sandy, dusty, and rough terrain, including dunes and craters.
 Recent progress in fast and accurate physics simulation~\cite{makoviychuk2021isaacgym,mittal2025isaaclab} has unlocked the potential of reinforcement learning (RL) for learning complex maneuvers such as dancing and backflips.
 However, practically useful tasks such as reliable locomotion and manipulation on granular terrain have not been fully explored.
 
@@ -53,7 +53,7 @@ On a granular testbed, the MPM policy walks and tracks the linear velocity comma
 % It demonstrates three times faster simulation steps and four times less GPU memory usage than MPM, and its policy walks on slopes of up to $30^\circ$ in MPM.
 
 For H1, MPM benefits policy learning in challenging tasks including locomotion on soft sand and transport of heavy objects.
-The MPM policy tracks a lateral velocity command on the softest sand with 3.1 times lower error than the policy trained with resistive force theory (RFT), and it is the only policy that moves a 15~kg object.
+The MPM policy tracks a lateral velocity command on the softest sand with 3.1 times lower error than the policy trained with a reduced-order model, and it is the only policy that moves a 15~kg object.
 For forward walking, a reduced-order model is sufficient.
 For H2, streaming makes parallel policy training with MPM tractable on large terrain, using 9 times less memory and running 16 times faster than full MPM on a 102~m terrain.
 It preserves the simulation fidelity of full MPM, with peak foot forces within 11\% and terrain deformation within 2~cm.
@@ -66,7 +66,7 @@ Stage 2 completes H1 and H3 with the evaluation of the soil manipulation policie
     \includegraphics[width=\textwidth]{figures/overview.pdf}
     \vspace{-5mm}
     \caption{
-        \textbf{Robot learning on particle simulation.}
+        \textbf{Robot learning in particle simulation.}
         We simulate locomotion, object transport, and soil manipulation (left) with the granular and rigid-body solvers shown in the center. We deploy the walking policies zero-shot on hardware (right).
         % \junnosuke{TODO: put 20deg pic and label angle.}
     }
