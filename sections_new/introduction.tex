@@ -19,14 +19,15 @@ Whether this yields better policies, and if so when, remains an open question.
 
 In this work, we introduce streaming MPM, which is built upon mixed MPM~\cite{daviet2026mixedmpm} and simulates only the terrain around the target bodies to scale to large terrains.
 % To further reduce the simulation cost, we propose Particle Neural Robot Dynamics (Particle NeRD), a neural surrogate model that predicts particle displacement from particle history and object-particle contact information, and recovers the rigid-body reaction wrench.
-With this framework, we test three hypotheses on humanoid rough-terrain walking, soil manipulation, and object transport.
+With this framework, we test three hypotheses on humanoid rough-terrain walking, object transport, and soil manipulation.
 
 % The hypotheses are set without the stretchable space that IEEEtran puts between paragraphs.
 % {\setlength{\parskip}{0pt}%
 
 \smallskip
 \noindent \textbf{H1: MPM benefits policy learning by simulating granular flow and plastic deformation.}
-Policies trained with MPM outperform policies trained with a rigid contact model, where the ground does not deform, and with a reduced-order model, where the foot sinks but the sand around it stays in place.
+A rigid contact model keeps the ground undeformed, and a reduced-order model simulates body penetration but keeps the sand around it in place.
+We test this hypothesis in humanoid walking, object transport, and soil manipulation.
 
 \noindent \textbf{H2: Streaming makes MPM tractable for policy learning.}
 Streaming bounds the compute and memory cost of MPM as the terrain and the number of environments grow, and preserves simulation fidelity of full MPM.
@@ -51,12 +52,13 @@ On a granular testbed, the MPM policy walks and tracks the linear velocity comma
 % For H4, Particle NeRD lowers the simulation cost further and trains a policy that transfers to MPM and to hardware.
 % It demonstrates three times faster simulation steps and four times less GPU memory usage than MPM, and its policy walks on slopes of up to $30^\circ$ in MPM.
 
-For H1, MPM benefits policy learning in challenging tasks.
+For H1, MPM benefits policy learning in challenging tasks including locomotion on soft sand and transport of heavy objects.
 The MPM policy tracks a lateral velocity command on the softest sand with 3.1 times lower error than the policy trained with resistive force theory (RFT), and it is the only policy that moves a 15~kg object.
 For forward walking, a reduced-order model is sufficient.
 For H2, streaming makes parallel policy training with MPM tractable on large terrain, using 9 times less memory and running 16 times faster than full MPM on a 102~m terrain.
 It preserves the simulation fidelity of full MPM, with peak foot forces within 11\% and terrain deformation within 2~cm.
 For H3, the MPM policy transfers zero-shot to a granular testbed at slopes of up to $20^\circ$, with 22\% lower lateral velocity error than the RFT policy on flat ground.
+Stage 2 completes H1 and H3 with the evaluation of the soil manipulation policies and hardware experiments on natural terrain (Sec.~\ref{sec:stage2}).
 % For H4, Particle NeRD demonstrates three times faster simulation steps and four times less GPU memory usage than MPM, and a policy trained with it transfers to MPM and to hardware.
 
 \begin{figure*}[t]
@@ -65,9 +67,8 @@ For H3, the MPM policy transfers zero-shot to a granular testbed at slopes of up
     \vspace{-5mm}
     \caption{
         \textbf{Robot learning on particle simulation.}
-        We simulate locomotion, tabletop sand shaping, and object transport (left) with the granular and rigid-body solvers shown in the center. We deploy the walking policies on hardware without further training (right).
-        \junnosuke{TODO: put 20deg pic and label angle.}
-        \junnosuke{TODO: remove NeRD}
+        We simulate locomotion, object transport, and soil manipulation (left) with the granular and rigid-body solvers shown in the center. We deploy the walking policies zero-shot on hardware (right).
+        % \junnosuke{TODO: put 20deg pic and label angle.}
     }
     \label{fig:teaser}
     \vspace{-3mm}

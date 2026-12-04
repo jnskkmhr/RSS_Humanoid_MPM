@@ -23,8 +23,8 @@
 \end{figure*}
 
 % \mayank{You can state this more as: "While MPM coupling should ideally increase the simulation fideltiy compared to approximate or simplified models, in our experiments, we want to evaluate the performance and usefulness of such models for robotics."}
-We report the results for each of the four hypotheses in turn.
-We compare policies trained with MPM, MJWarp, and RFT on locomotion and object transport in simulation (H1, Sec.~\ref{sec:h1}), measure the cost and fidelity of streaming MPM against full MPM (H2, Sec.~\ref{sec:h2}), and deploy the policies on hardware (H3, Sec.~\ref{sec:hardware})
+We report the results for each of the three hypotheses in turn.
+We compare policies trained with MPM, MJWarp, and RFT on locomotion and object transport in simulation (H1, Sec.~\ref{sec:h1}), measure the cost and fidelity of streaming MPM against full MPM (H2, Sec.~\ref{sec:h2}), and deploy the policies on hardware (H3, Sec.~\ref{sec:hardware}).
 % and evaluate Particle NeRD against MPM (H4, Sec.~\ref{sec:nerd}).
 % \mayank{TODO: Tease these as early results and add what questions you want to investigate thoroughly. So it is clear from the start.}
 
@@ -57,16 +57,24 @@ At 15~kg, where only the MPM policy moves the object, the peak forward force on 
 % }
 % \Ye{I feel that covering 3 examples in 5 pages is too much. If I could choose, I would consider removing the table top task or the object transport. The whole story is largely there if removing one of these two tasks. You might still keep the teaser figure to show all tasks, but use the limited space to only present details of two tasks.}
 
-\subsubsection*{Task3: Soil Manipulation }
-The Franka must cut a commanded trench and deposit a ridge at its endpoint. In Stage~2, we will measure the surface before each stroke and after the tool lifts and the sand settles. We will compare the target and achieved height changes using the mean absolute error in each region (Fig.~\ref{fig:franka_stroke_score}). We will test whether training with MPM yields smaller errors on real sand than training with a deformable height-field model (Sec.~\ref{sec:stage2}).
+\subsubsection*{Task3: Soil Manipulation}
+\junnosuke{TODO: Add Max's preliminary perceptive policy results here.}
+As a preliminary result, we replay a prescribed tool stroke of the Franka in MPM and score the sand surface that it leaves against a target surface (Fig.~\ref{fig:franka_stroke_score}).
+We measure the surface before the stroke and after the tool lifts and the sand settles.
+The stroke cuts a trench and deposits a ridge at its end, and the mean absolute height error is 3.5~mm in the trench and 2.5~mm in the ridge.
+In Stage~2, we will train the perceptive and the blind policy and compare them on this error on flat and previously disturbed beds (Sec.~\ref{sec:stage2}).
 
 \begin{figure}[!htb]
     \centering
     \includegraphics[width=\columnwidth]{figures/franka_stroke_score.pdf}
-    \vspace{-1.5mm}
-    \caption{\textbf{Scoring a prescribed Franka stroke in simulation.} Mean absolute height error over the outlined cells is 3.5~mm in the trench (blue) and 2.5~mm in the ridge (orange).}
+    \vspace{-5mm}
+    \caption{
+        \textbf{Scoring a prescribed Franka stroke in simulation.} 
+        Mean absolute height error over the outlined cells is 3.5~mm in the trench (blue) and 2.5~mm in the ridge (orange).
+        \junnosuke{Replace with franka policy figure (timelapse of soil manipulation etc.)}
+    }
     \label{fig:franka_stroke_score}
-    \vspace{-2mm}
+    \vspace{-4mm}
 \end{figure}
 
 % \subsubsection{Physics Accuracy of MPM}
@@ -123,7 +131,7 @@ The Franka must cut a commanded trench and deposit a ridge at its endpoint. In S
 \label{sec:h2}
 \subsubsection{Compute Efficiency of Streaming MPM}
 We drive a rigid box ($0.2\times0.2\times0.1$~m, 10~kg) along prescribed trajectories and compare the simulation cost of streaming MPM with full MPM on one RTX~5090.
-\junnosuke{TODO: unify resource to L40}
+% \junnosuke{TODO: unify resource to L40}
 
 \textbf{Streaming MPM bounds the compute cost and memory usage as the terrain grows.}
 We drag the box along a corridor 1.6~m wide in one environment and grow the corridor length from 3.2~m to 102.4~m (Fig.~\ref{fig:t1_streaming}a,b).
@@ -176,7 +184,9 @@ All policies traverse the flat testbed and slopes of $10^\circ$ and $20^\circ$.
 The hardware results agree with the simulation, where the MPM policy tracks the linear velocity command most closely on flat ground, followed by the RFT policy and then the MJWarp policy (Table~\ref{tab:hw_tracking}).
 The lateral velocity error of the MPM policy is 22\% lower than that of the RFT policy on flat ground and 15\% lower on the $20^\circ$ slope.
 On the $10^\circ$ slope, the MPM policy has the lowest forward velocity error and the RFT policy the lowest lateral velocity error.
-\junnosuke{TODO: accurately report performance degradation on 20deg slope with reasonable explanation. Shallow sand, close to rigid setup etc.}
+\junnosuke{
+    TODO: accurately report performance degradation on 20deg slope with reasonable explanation. Shallow sand etc.
+}
 
 \begin{table}[t]
     \centering

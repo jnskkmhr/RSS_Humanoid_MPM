@@ -39,7 +39,8 @@ plt.rcParams.update(
 W, H = 18.2, 6.85  # figure size [cm]
 CM = 1.0 / 2.54
 
-NAVY = "#1B4F72"  # active particle, frames
+NAVY = "#1B4F72"  # simulated particle
+LINE = "black"  # box borders, box titles, connecting arrows
 GRAY = "#B9C2CB"  # inactive or unloaded particle
 SAND = "#FAF6EE"  # tile fill
 GRID = "#CFC8BA"  # tile lines
@@ -95,7 +96,7 @@ def rect(x, y, w, h, fc="none", ec="none", lw=0.6, ls="-", z=1, **kw):
     return p
 
 
-def box(x, y, w, h, fc="white", ec=NAVY, lw=0.9, r=0.10, z=1):
+def box(x, y, w, h, fc="white", ec=LINE, lw=0.9, r=0.10, z=1):
     p = FancyBboxPatch(
         (x, y), w, h, boxstyle=f"round,pad=0,rounding_size={r}", facecolor=fc, edgecolor=ec, linewidth=lw, zorder=z
     )
@@ -148,7 +149,7 @@ def photo(name, x, y, w, h, label, shift=0.5):
     if image.size[0] > pixels:
         image = image.resize((pixels, int(round(pixels * h / w))), Image.LANCZOS)
     ax.imshow(np.asarray(image), extent=(x, x + w, y, y + h), zorder=2, interpolation="antialiased")
-    rect(x, y, w, h, ec=NAVY, lw=0.8, z=3)
+    rect(x, y, w, h, ec=LINE, lw=0.8, z=3)
     text(
         x + 0.10,
         y + h - 0.10,
@@ -164,7 +165,7 @@ def photo(name, x, y, w, h, label, shift=0.5):
 
 def network(cx, cy, r=0.46):
     """Small policy-network icon."""
-    ax.add_patch(Circle((cx, cy), r, facecolor="white", edgecolor=NAVY, linewidth=1.0, zorder=5))
+    ax.add_patch(Circle((cx, cy), r, facecolor="white", edgecolor=LINE, linewidth=1.0, zorder=5))
     layers = [
         [(-0.24, 0.13), (-0.24, -0.13)],
         [(0.0, 0.24), (0.0, 0.0), (0.0, -0.24)],
@@ -184,8 +185,8 @@ def network(cx, cy, r=0.46):
 FY0, FY1 = 0.10, 6.38
 TRAIN_X0, TRAIN_X1 = 0.10, 12.85
 ZERO_X0, ZERO_X1 = 13.15, 18.10
-box(TRAIN_X0, FY0, TRAIN_X1 - TRAIN_X0, FY1 - FY0, fc="white", ec=NAVY, lw=1.1, r=0.12, z=0)
-box(ZERO_X0, FY0, ZERO_X1 - ZERO_X0, FY1 - FY0, fc="white", ec=NAVY, lw=1.1, r=0.12, z=0)
+box(TRAIN_X0, FY0, TRAIN_X1 - TRAIN_X0, FY1 - FY0, fc="white", ec=LINE, lw=1.1, r=0.12, z=0)
+box(ZERO_X0, FY0, ZERO_X1 - ZERO_X0, FY1 - FY0, fc="white", ec=LINE, lw=1.1, r=0.12, z=0)
 text((TRAIN_X0 + TRAIN_X1) / 2, 6.62, "Simulation", size=FS_TITLE, weight="bold")
 text((ZERO_X0 + ZERO_X1) / 2, 6.62, "Zero-shot transfer", size=FS_TITLE, weight="bold")
 
@@ -193,30 +194,33 @@ text((ZERO_X0 + ZERO_X1) / 2, 6.62, "Zero-shot transfer", size=FS_TITLE, weight=
 TX, TW = 0.25, 2.95
 IMG_TOP = 5.92
 TH, TGAP = 1.83, 0.09
-text(TX + TW / 2, 6.15, "Tasks", size=FS_BOX, weight="bold", color=NAVY)
+text(TX + TW / 2, 6.15, "Tasks", size=FS_BOX, weight="bold", color=LINE)
 tasks = [
     ("teaser_walk_sim.jpg", "Locomotion"),
-    ("teaser_manip_workspace.jpg", "Sand manipulation"),
     ("teaser_tow_sim.jpg", "Object transport"),
+    ("teaser_manip_workspace.jpg", "Soil manipulation"),
 ]
 for k, (name, label) in enumerate(tasks):
     photo(name, TX, IMG_TOP - (k + 1) * TH - k * TGAP, TW, TH, label)
 
 # Vector callout on the Franka replay; the tail points to the commanded stroke on the sand.
-manip_y = IMG_TOP - 2 * TH - TGAP
-center = (TX + 0.82, manip_y + 0.36)
+manip_y = IMG_TOP - 3 * TH - 2 * TGAP
+center = (TX + 0.66, manip_y + 0.42)
 tip = (TX + 1.83, manip_y + 0.47)
-arc = MplPath.arc(22, 352)
-outline = arc.vertices * (0.65, 0.20) + center
+label = text(*center, "Target\ntrench", size=FS_SMALL, linespacing=0.95)
+fig.canvas.draw()
+extent = label.get_window_extent().transformed(ax.transData.inverted())
+radii = (0.5 * extent.width + 0.17, 0.5 * extent.height + 0.12)  # margin between the text and the outline [cm]
+arc = MplPath.arc(14, 346)
+outline = arc.vertices * radii + center
 balloon = MplPath(np.vstack((outline, tip, outline[0])), [*arc.codes, MplPath.LINETO, MplPath.CLOSEPOLY])
 ax.add_patch(PathPatch(balloon, facecolor="white", edgecolor=INK, linewidth=0.65, joinstyle="round", zorder=7))
-text(*center, "Target trench", size=FS_SMALL)
 
 # ============================================================================= streaming MPM
 SX0, SX1 = 3.45, 12.70
 SY0, SY1 = 3.02, 6.25
-box(SX0, SY0, SX1 - SX0, SY1 - SY0, fc=PANEL, ec=NAVY, lw=0.9, z=0.5)
-text((SX0 + SX1) / 2 - 1.2, 6.02, "Streaming MPM", size=FS_BOX, weight="bold", color=NAVY)
+box(SX0, SY0, SX1 - SX0, SY1 - SY0, fc=PANEL, ec=LINE, lw=0.9, z=0.5)
+text((SX0 + SX1) / 2 - 1.2, 6.02, "Streaming MPM", size=FS_BOX, weight="bold", color=LINE)
 # legend
 lx = 9.55
 ax.add_patch(Circle((lx, 6.02), 0.06, facecolor=NAVY, edgecolor="none", zorder=7))
@@ -228,7 +232,7 @@ PY0, PY1 = 3.62, 5.67  # drawings
 Y_CAP = 3.27  # captions of the drawings
 
 # --- (1) particle streaming with the tile cache
-def elbow(points, color=NAVY, lw=1.0, head=True, z=6):
+def elbow(points, color=LINE, lw=1.0, head=True, z=6):
     """Connector through the given corner points, with an arrow head on the last segment."""
     xs, ys = zip(*points)
     stop = -1 if head else None
@@ -369,66 +373,40 @@ box(bx - bw / 2, by - bh / 2, bw, bh, fc="#D9D9D9", ec="#4A4A4A", lw=0.8, r=0.08
 ax.add_patch(Circle((bx, by), 0.07, facecolor=CUR, edgecolor="white", linewidth=0.5, zorder=7))
 text(CX0 + P / 2, Y_CAP, "Adaptive activation", weight="bold")
 
-# ============================================================================= particle solvers, coupling, robot
+# ============================================================================= particle solver, coupling, robot
 BW = 1.95
-MPM_H, NERD_H = 0.98, 1.30  # the Particle NeRD box also carries a two-line description
 MX = 3.60
-MPM_Y, NERD_Y = 1.84, 0.30
+RX, RY, RW, RH = 8.42, 0.30, 1.85, 2.50
+MPM_Y, MPM_H = 0.60, RY + RH - 0.60  # its top is level with the robot box
 box(MX, MPM_Y, BW, MPM_H, fc=PANEL)
-box(MX, NERD_Y, BW, NERD_H, fc=PANEL)
-text(MX + BW / 2, MPM_Y + MPM_H - 0.19, "MPM", size=FS_BOX, weight="bold", color=NAVY)
-text(MX + BW / 2, NERD_Y + NERD_H - 0.19, "Particle NeRD", size=FS_BOX, weight="bold", color=NAVY)
-text(MX + BW / 2, NERD_Y + NERD_H - 0.56, "neural surrogate\nmodel of MPM", size=FS_SMALL, color=MUTED, linespacing=1.0)
-text(MX + BW / 2, (MPM_Y + NERD_Y + NERD_H) / 2, "or", size=FS_SMALL, color=MUTED, style="italic")
-arrow((MX + 0.76 * BW, SY0), (MX + 0.76 * BW, MPM_Y + MPM_H + 0.02), color=NAVY, lw=1.0)  # right of the label above the box
+text(MX + BW / 2, MPM_Y + MPM_H - 0.19, "MPM", size=FS_BOX, weight="bold", color=LINE)
+arrow((MX + 0.76 * BW, SY0), (MX + 0.76 * BW, MPM_Y + MPM_H + 0.02), color=LINE, lw=1.0)  # right of the label above the box
 
 # MPM cartoon: particles on a background grid
-c, ncol, nrow = 0.26, 6, 2
-gx0, gy0 = MX + (BW - ncol * c) / 2, MPM_Y + 0.11
+c, ncol, nrow = 0.27, 6, 5
+gx0, gy0 = MX + (BW - ncol * c) / 2, MPM_Y + 0.20
 rect(gx0, gy0, ncol * c, nrow * c, fc="white", z=2)
 for i in range(ncol + 1):
     ax.plot([gx0 + i * c] * 2, [gy0, gy0 + nrow * c], color="#9AA5B1", lw=0.5, zorder=3)
 for j in range(nrow + 1):
     ax.plot([gx0, gx0 + ncol * c], [gy0 + j * c] * 2, color="#9AA5B1", lw=0.5, zorder=3)
-hx, hy = lattice(gx0, gy0, ncol * c, nrow * c, 24, 8, np.random.default_rng(2), jitter=0.33)
-heap = gy0 + 0.07 + 0.43 * np.exp(-(((hx - (gx0 + ncol * c / 2)) / 0.42) ** 2))
+hx, hy = lattice(gx0, gy0, ncol * c, nrow * c, 24, 20, np.random.default_rng(2), jitter=0.33)
+heap = gy0 + 0.20 + 0.95 * np.exp(-(((hx - (gx0 + ncol * c / 2)) / 0.46) ** 2))
 dots(hx[hy < heap], hy[hy < heap], 0.027, NAVY, z=4)
 for i in range(ncol + 1):
     for j in range(nrow + 1):
         rect(gx0 + i * c - 0.028, gy0 + j * c - 0.028, 0.056, 0.056, fc=INK, z=5)
 
-# Particle NeRD cartoon: particles, network, predicted particles
-ny = NERD_Y + 0.10 + 0.22
-lxs, lys = lattice(MX + 0.17, ny - 0.21, 0.42, 0.42, 4, 4, np.random.default_rng(6), jitter=0.2)
-dots(lxs, lys, 0.032, NAVY, z=4)
-rxs, rys = lattice(MX + BW - 0.59, ny - 0.21, 0.42, 0.42, 4, 4, np.random.default_rng(6), jitter=0.2)
-rys = rys - 0.10 * np.exp(-(((rxs - (MX + BW - 0.38)) / 0.12) ** 2)) * (rys > ny)
-dots(rxs, rys, 0.032, "#5B8FD9", z=4)
-ncx = MX + BW / 2
-cols = [(-0.17, [0.15, 0.0, -0.15]), (0.0, [0.09, -0.09]), (0.17, [0.15, 0.0, -0.15])]
-for (xa, ya), (xb, yb) in zip(cols[:-1], cols[1:]):
-    for p in ya:
-        for q in yb:
-            ax.plot([ncx + xa, ncx + xb], [ny + p, ny + q], color=INK, lw=0.4, zorder=5)
-for xa, ya in cols:
-    for p in ya:
-        ax.add_patch(Circle((ncx + xa, ny + p), 0.048, facecolor=VIOLET_TINT, edgecolor=VIOLET, linewidth=0.6, zorder=6))
-arrow((MX + 0.62, ny), (ncx - 0.24, ny), lw=0.7, scale=4.5)
-arrow((ncx + 0.24, ny), (MX + BW - 0.62, ny), lw=0.7, scale=4.5)
-
 # solver coupling, drawn as proxy coupling: the rigid-body solver of the robot (source) sends the pose of its proxy
 # colliders to the particle solver (destination), which returns the contact force
-jx = MX + BW + 0.30
-elbow([(MX + BW, MPM_Y + MPM_H / 2), (jx, MPM_Y + MPM_H / 2), (jx, NERD_Y + NERD_H / 2), (MX + BW, NERD_Y + NERD_H / 2)], head=False)
-RX, RY, RW, RH = 8.42, 0.30, 1.85, 2.50
-yk = (MPM_Y + MPM_H / 2 + NERD_Y + NERD_H / 2) / 2  # middle of the bracket that joins the two particle solvers
+yk = 1.64  # height of the coupling label, between the two arrows
 SOURCE, DESTINATION = "#2E9C8A", "#2F7FC1"
-arrow((RX - 0.06, yk + 0.50), (jx + 0.06, yk + 0.50), color=DESTINATION, lw=1.3, rad=0.36, scale=8.0)
-arrow((jx + 0.06, yk - 0.50), (RX - 0.06, yk - 0.50), color=SOURCE, lw=1.3, rad=0.36, scale=8.0)
-kx = (jx + RX) / 2
+arrow((RX - 0.06, yk + 0.50), (MX + BW + 0.06, yk + 0.50), color=DESTINATION, lw=1.3, rad=0.36, scale=8.0)
+arrow((MX + BW + 0.06, yk - 0.50), (RX - 0.06, yk - 0.50), color=SOURCE, lw=1.3, rad=0.36, scale=8.0)
+kx = (MX + BW + RX) / 2
 text(kx, yk + 1.13, r"$q_{\mathrm{proxy}}$", size=8.5, color=DESTINATION)
 text(kx, yk - 1.13, r"$f_{\mathrm{contact}}$", size=8.5, color=SOURCE)
-text(kx, yk, "Solver\ncoupling", size=FS_BOX, weight="bold", color=NAVY, linespacing=1.0)
+text(kx, yk, "Solver\ncoupling", size=FS_BOX, weight="bold", color=LINE, linespacing=1.0)
 text(MX + 0.04, MPM_Y + MPM_H + 0.095, "Destination", size=6.0, color=DESTINATION, ha="left", weight="bold")
 text(RX + RW / 2, RY + RH + 0.095, "Source", size=6.0, color=SOURCE, weight="bold")
 
@@ -441,16 +419,19 @@ shown.set_clip_path(robot_box)
 ax.set_xlim(0, W)
 ax.set_ylim(0, H)
 box(RX, RY, RW, RH, fc="none", z=7)
-text(RX + RW / 2, RY + RH - 0.20, "Robot", size=FS_BOX, weight="bold", color=NAVY)
+text(RX + RW / 2, RY + RH - 0.20, "Robot", size=FS_BOX, weight="bold", color=LINE)
 
-# ============================================================================= policies
+# ============================================================================= actor and critic
 NX = 11.02
-for cy, name in ((2.00, "MPM"), (0.88, "NeRD")):
-    arrow((RX + RW + 0.03, cy), (NX - 0.44, cy), color=NAVY, lw=1.0)
-    network(NX, cy, r=0.42)
-    text(NX + 0.50, cy + 0.02, rf"$\pi^{{\mathrm{{{name}}}}}$", size=8.5, ha="left")
-    arrow((NX + 1.30, cy), (ZERO_X0 + 0.02, cy), color=NAVY, lw=1.0)
-text(NX, 2.00 + 0.42 + 0.20, "RL", size=FS_BOX, weight="bold", color=NAVY)
+ACTOR_Y, CRITIC_Y, NR_ = 2.00, 0.76, 0.42
+for cy, symbol, role in ((ACTOR_Y, r"$\pi^{\mathrm{MPM}}$", "actor"), (CRITIC_Y, r"$V^{\mathrm{MPM}}$", "critic")):
+    arrow((RX + RW + 0.03, cy), (NX - NR_ - 0.02, cy), color=LINE, lw=1.0)
+    network(NX, cy, r=NR_)
+    text(NX + 0.50, cy + 0.10, symbol, size=8.5, ha="left")
+    text(NX + 0.52, cy - 0.20, role, size=FS_SMALL, color=LINE, ha="left")
+arrow((NX, CRITIC_Y + NR_ + 0.03), (NX, ACTOR_Y - NR_ - 0.03), color=LINE, lw=1.0)  # the critic guides the actor
+arrow((NX + 1.30, ACTOR_Y), (ZERO_X0 + 0.02, ACTOR_Y), color=LINE, lw=1.0)  # only the actor is deployed
+text(NX, ACTOR_Y + NR_ + 0.20, "RL", size=FS_BOX, weight="bold", color=LINE)
 
 # ============================================================================= zero-shot transfer
 ZX, ZW = ZERO_X0 + 0.15, ZERO_X1 - ZERO_X0 - 0.30
