@@ -30,7 +30,9 @@ We compare policies trained with MPM, MJWarp, and RFT on locomotion and object t
 
 \subsection{H1: Benefit of MPM for Policy Learning}
 \label{sec:h1}
-We compare the terrain models on locomotion (Sec.~\ref{sec:locomotion}) and whole-body object transport (Sec.~\ref{sec:transport}), where material flow and drag affect the robot.
+We ablate the terrain models in locomotion and whole-body object transport, where material flow and drag affect the robot.
+The MPM policy is trained in MPM, so the evaluation extends to slopes and materials outside its training range, which none of the policies has seen in training.
+In Stage~2, we will add hardware experiments on deep sand, which ultimately decide the validity of H1 (Sec.~\ref{sec:stage2}).
 
 \subsubsection*{Task1: Locomotion on Steeper Slopes and Softer Material}
 \label{sec:locomotion}
@@ -59,22 +61,7 @@ At 15~kg, where only the MPM policy moves the object, the peak forward force on 
 
 \subsubsection*{Task3: Soil Manipulation}
 \textbf{The Franka policy learned to cut a trench and form a ridge on forward strokes.}
-In our flat-bed simulation evaluation, the policy trained in streaming MPM completed all 12 strokes directed straight or diagonally away from the robot base (four per heading).
-These strokes were 4.5--5.0~cm long and started within 8~mm of the tool tip in the horizontal plane. At stroke completion, the sand surface was on average 11.3~mm lower in the target trench region and 4.8~mm higher in the target ridge region than before the stroke.
-In Stage~2, we will compare the final surface-height error of the perceptive and blind policies on flat and previously disturbed beds (Sec.~\ref{sec:stage2}).
-
-% \begin{figure}[!htb]
-%     \centering
-%     \includegraphics[width=\columnwidth]{figures/franka_stroke_score.pdf}
-%     \vspace{-5mm}
-%     \caption{
-%         \textbf{Scoring a prescribed Franka stroke in simulation.} 
-%         Mean absolute height error over the outlined cells is 3.5~mm in the trench (blue) and 2.5~mm in the ridge (orange).
-%         \junnosuke{Replace with franka policy figure (timelapse of soil manipulation etc.)}
-%     }
-%     \label{fig:franka_stroke_score}
-%     \vspace{-4mm}
-% \end{figure}
+In an initial test on flat sand, the policy trained in streaming MPM received prescribed start and end points and completed all 12 forward strokes (four per heading). Each stroke spanned 4.5--5.0~cm and began within 8~mm of the tool tip in the horizontal plane. Across these trials, mean trench depth was 11.3~mm in the cut region and mean ridge height was 4.8~mm in the deposit region. The inset in Fig.~\ref{fig:teaser} shows the deformation after one straight stroke.
 
 % \subsubsection{Physics Accuracy of MPM}
 % \junnosuke{We probably need to cut this section as we do not have benefitial details coming from this analysis.}

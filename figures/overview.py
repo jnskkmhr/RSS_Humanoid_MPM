@@ -19,8 +19,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import PatchCollection
-from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, PathPatch, Rectangle
-from matplotlib.path import Path as MplPath
+from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, Rectangle
 from PIL import Image
 
 HERE = Path(__file__).parent
@@ -203,18 +203,21 @@ tasks = [
 for k, (name, label) in enumerate(tasks):
     photo(name, TX, IMG_TOP - (k + 1) * TH - k * TGAP, TW, TH, label)
 
-# Vector callout on the Franka replay; the tail points to the commanded stroke on the sand.
+# Measured surface height change in the first straight-ahead policy trial.
 manip_y = IMG_TOP - 3 * TH - 2 * TGAP
-center = (TX + 0.66, manip_y + 0.42)
-tip = (TX + 1.83, manip_y + 0.47)
-label = text(*center, "Target\ntrench", size=FS_SMALL, linespacing=0.95)
-fig.canvas.draw()
-extent = label.get_window_extent().transformed(ax.transData.inverted())
-radii = (0.5 * extent.width + 0.17, 0.5 * extent.height + 0.12)  # margin between the text and the outline [cm]
-arc = MplPath.arc(14, 346)
-outline = arc.vertices * radii + center
-balloon = MplPath(np.vstack((outline, tip, outline[0])), [*arc.codes, MplPath.LINETO, MplPath.CLOSEPOLY])
-ax.add_patch(PathPatch(balloon, facecolor="white", edgecolor=INK, linewidth=0.65, joinstyle="round", zorder=7))
+stroke_ax = ax.inset_axes([TX + 0.07, manip_y + 0.07, 1.12, 0.96], transform=ax.transData, zorder=7)
+with np.load(HERE / "franka_policy_strokes.npz", allow_pickle=False) as trials:
+    forward = list(trials["headings"]).index("east")
+    x, y = trials["x_mm"], trials["y_mm"]
+    dx, dy = np.diff(x).mean(), np.diff(y).mean()
+    cmap = LinearSegmentedColormap.from_list("sand height", ["#165382", "#83b9d4", "#faf9f6", "#e9a164", "#9b411d"])
+    stroke_ax.imshow(
+        trials["height_change_mm"][forward], origin="lower", interpolation="nearest", cmap=cmap, vmin=-20, vmax=20,
+        extent=(x[0] - dx / 2, x[-1] + dx / 2, y[0] - dy / 2, y[-1] + dy / 2),
+    )
+stroke_ax.set(xlim=(456.25, 613.75), ylim=(-72.5, 62.5), aspect="equal", xticks=[], yticks=[])
+for spine in stroke_ax.spines.values():
+    spine.set(color="white", linewidth=0.75)
 
 # ============================================================================= streaming MPM
 SX0, SX1 = 3.45, 12.70
