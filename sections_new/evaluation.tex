@@ -13,10 +13,6 @@
         \textbf{Task1 Left:} success rate in forward walking and velocity error in lateral walking against the terrain slope and the ground material.
         \textbf{Task1 Right:} sand moved around the foot on the softest material, and foot roll and stance-foot velocity against the ground material.
         \textbf{Task2:} object transported, pelvis lead, and peak foot force against the object mass.
-        % \mayank{Maybe going beyond 30 to see when MPM breaks? Also interesting that for downhill it doesn't matter too much. Maybe explain that too in text.}
-        % \junnosuke{TODO: make sure bad peformance during descending does not come from policy not tuned enough.}
-        % \Ye{Looking at the foot pitch angle figure, during the small terrain slope range like 0-10 degrees, why a steeper foot pitch angle is worse? On low sloped terrain, it might not be a bad thing. Do you mean it will be prone to fall? What is the measure of performance here?}
-        % \junnosukereply{Yes, prone to fall.}
     }
     \label{fig:h1}
     \vspace{-3mm}
@@ -25,8 +21,6 @@
 % \mayank{You can state this more as: "While MPM coupling should ideally increase the simulation fideltiy compared to approximate or simplified models, in our experiments, we want to evaluate the performance and usefulness of such models for robotics."}
 We report the results for each of the three hypotheses in turn.
 We compare policies trained with MPM, MJWarp, and RFT on locomotion and object transport in simulation (H1, Sec.~\ref{sec:h1}), measure the cost and fidelity of streaming MPM against full MPM (H2, Sec.~\ref{sec:h2}), and deploy the policies on hardware (H3, Sec.~\ref{sec:hardware}).
-% and evaluate Particle NeRD against MPM (H4, Sec.~\ref{sec:nerd}).
-% \mayank{TODO: Tease these as early results and add what questions you want to investigate thoroughly. So it is clear from the start.}
 
 \subsection{H1: Benefit of MPM for Policy Learning}
 \label{sec:h1}
@@ -37,7 +31,7 @@ In Stage~2, we will add hardware experiments on deep sand, which ultimately deci
 \subsubsection*{Task1: Locomotion on Steeper Slopes and Softer Material}
 \label{sec:locomotion}
 
-\textbf{Under a lateral command, the MPM policy follows the commanded velocity more closely than the RFT policy, most on soft material.}
+\textbf{Under a lateral command, the MPM policy follows the commanded velocity more closely than the RFT policy, and the gap is widest on soft material.}
 In forward walking, the RFT and MPM policies succeed in every trial on slopes up to $25^\circ$ and on every material, whereas the MJWarp policy fails in every trial from $25^\circ$ and on the two softest materials (Fig.~\ref{fig:h1}, Task1 left).
 Under a lateral command, however, the velocity error of the MPM policy is 3.1 times lower than that of the RFT policy on the softest sand, and this gap is widest on the two softest sands (Fig.~\ref{fig:h1}, Task1 left).
 On the softest sand, the stance foot from the RFT policy moves 2.3 times faster than that of the MPM policy, and its foot on the side of travel rolls edge-down (Fig.~\ref{fig:h1}, Task1 right).
@@ -168,35 +162,41 @@ Streaming bounds the compute and memory cost of MPM, and it keeps the gait, the 
 We deploy MPM and baseline policies on a Unitree G1 humanoid, where each policy outputs joint position targets at 50~Hz which is tracked by the low-level PD controller.
 The testbed is 3~m long and filled with regolith simulant to a depth of 12~cm, and a tiltable trailer sets its slope angle (Fig.~\ref{fig:teaser}, top right).
 All policies traverse the flat testbed and slopes of $10^\circ$ and $20^\circ$ (Fig.~\ref{fig:hw_slopes}).
-The hardware results agree with the simulation, where the MPM policy tracks the linear velocity command most closely on flat ground, followed by the RFT policy and then the MJWarp policy (Table~\ref{tab:hw_tracking}).
-The lateral velocity error of the MPM policy is 22\% lower than that of the RFT policy on flat ground and 15\% lower on the $20^\circ$ slope.
-On the $10^\circ$ slope, the MPM policy has the lowest forward velocity error and the RFT policy the lowest lateral velocity error.
-On the $20^\circ$ slope, the forward velocity error rises to 0.51~m/s for all three policies.
-The testbed holds a shallow layer of sand on a rigid floor, so the feet reach the floor and the terrain behaves like a slippery rigid surface.
-In Stage~2, we will repeat the experiment on deeper sand, where the sand alone supports the foot as in the MPM simulation (Sec.~\ref{sec:stage2}).
+% The hardware results agree with the simulation on flat ground, where the MPM policy tracks the linear velocity command most closely, followed by the RFT policy and then the MJWarp policy (Table~\ref{tab:hw_tracking}).
+% The lateral velocity error of the MPM policy is 22\% lower than that of the RFT policy on flat ground and 15\% lower on the $20^\circ$ slope.
+% On the slopes, however, the MPM policy does not show the consistent advantage seen in simulation.
+% On the $10^\circ$ slope, the MPM policy has the lowest forward velocity error and the RFT policy the lowest lateral velocity error.
+% On the $20^\circ$ slope, the forward velocity error rises to 0.51~m/s for all three policies.
+% A likely reason is that the testbed holds a shallow layer of sand on a rigid floor, so the terrain behaves like a slippery rigid surface and does not benefit the MPM policy.
+% In Stage~2, hardware experiments on outdoor terrain with deep sand will decide whether the MPM policy loses its advantage as the slope increases (Sec.~\ref{sec:stage2}).
+On flat ground, the hardware results agree with the simulation, where the MPM policy tracks the linear velocity command most closely, with a lateral velocity error 22\% lower than that of the RFT policy.
+On the slopes, however, the MPM policy does not show the consistent advantage seen in simulation, and the forward velocity error rises to 0.51~m/s for all three policies on the $20^\circ$ slope.
+A likely reason is that the testbed holds a shallow layer of sand on a rigid floor, so the terrain behaves like a slippery rigid surface.
+This condition lies outside the regime of granular flow and plastic deformation, where we hypothesize that MPM benefits policy learning.
+In Stage~2, hardware experiments on outdoor terrain with deep sand will decide whether the MPM policy loses its advantage as the slope increases (Sec.~\ref{sec:stage2}).
 
-\begin{table}[t]
-    \centering
-    \caption{
-        Root mean square tracking error of the forward velocity $v_x$ and the lateral velocity $v_y$ (m/s) and of the yaw rate $\omega_z$ (rad/s) in the hardware experiments.
-    }
-    \label{tab:hw_tracking}
-    \footnotesize
-    \setlength{\tabcolsep}{2.6pt}
-    \begin{tabular}{@{}lccccccccc@{}}
-        \toprule
-        & \multicolumn{3}{c}{Flat} & \multicolumn{3}{c}{$10^\circ$ slope} & \multicolumn{3}{c}{$20^\circ$ slope} \\
-        \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
-        Policy & $v_x$ & $v_y$ & $\omega_z$ & $v_x$ & $v_y$ & $\omega_z$ & $v_x$ & $v_y$ & $\omega_z$ \\
-        \midrule
-        MJWarp & 0.162 & 0.138 & \textbf{0.223} & 0.457 & 0.398 & 0.287 & 0.510 & 0.437 & 0.254 \\
-        RFT & 0.155 & 0.130 & 0.228 & 0.425 & \textbf{0.389} & 0.263 & \textbf{0.507} & 0.424 & \textbf{0.246} \\
-        MPM & \textbf{0.135} & \textbf{0.102} & 0.267 & \textbf{0.390} & 0.437 & \textbf{0.261} & 0.508 & \textbf{0.359} & 0.276 \\
-        % NeRD & 0.251 & 0.200 & 0.269 & 0.451 & \textbf{0.378} & 0.263 & 0.536 & 0.485 & \textbf{0.201} \\
-        \bottomrule
-    \end{tabular}
-    \vspace{-3mm}
-\end{table}
+% \begin{table}[t]
+%     \centering
+%     \caption{
+%         Root mean square tracking error of the forward velocity $v_x$ and the lateral velocity $v_y$ (m/s) and of the yaw rate $\omega_z$ (rad/s) in the hardware experiments.
+%     }
+%     \label{tab:hw_tracking}
+%     \footnotesize
+%     \setlength{\tabcolsep}{2.6pt}
+%     \begin{tabular}{@{}lccccccccc@{}}
+%         \toprule
+%         & \multicolumn{3}{c}{Flat} & \multicolumn{3}{c}{$10^\circ$ slope} & \multicolumn{3}{c}{$20^\circ$ slope} \\
+%         \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+%         Policy & $v_x$ & $v_y$ & $\omega_z$ & $v_x$ & $v_y$ & $\omega_z$ & $v_x$ & $v_y$ & $\omega_z$ \\
+%         \midrule
+%         MJWarp & 0.162 & 0.138 & \textbf{0.223} & 0.457 & 0.398 & 0.287 & 0.510 & 0.437 & 0.254 \\
+%         RFT & 0.155 & 0.130 & 0.228 & 0.425 & \textbf{0.389} & 0.263 & \textbf{0.507} & 0.424 & \textbf{0.246} \\
+%         MPM & \textbf{0.135} & \textbf{0.102} & 0.267 & \textbf{0.390} & 0.437 & \textbf{0.261} & 0.508 & \textbf{0.359} & 0.276 \\
+%         % NeRD & 0.251 & 0.200 & 0.269 & 0.451 & \textbf{0.378} & 0.263 & 0.536 & 0.485 & \textbf{0.201} \\
+%         \bottomrule
+%     \end{tabular}
+%     \vspace{-3mm}
+% \end{table}
 
 \begin{figure}[t]
     \centering

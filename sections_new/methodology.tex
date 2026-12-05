@@ -25,10 +25,10 @@ Region-based activation restricts the active particles to a bounding box around 
 Inactive particles skip the MPM step and act as supporting particles that provide boundary conditions for the active particles.
 
 \textbf{Solver Coupling:}
-We simulate robot dynamics on granular terrain by coupling a rigid-body solver (MuJoCo Warp~\cite{mjwarp2025}, MJWarp) and an MPM solver, which exchange states and forces in every physics step.
-We use lagged proxy coupling, in which selected bodies, such as the robot feet and end-effectors, are represented as proxy colliders that take their pose and velocity from MuJoCo.
-In each physics step, MuJoCo first computes the body states under the contact wrenches from the previous MPM solution.
-MPM then advances the particles in contact with the proxy colliders and returns the contact wrench on each body, which MuJoCo applies in the next physics step.
+We simulate robot dynamics on granular terrain by coupling a rigid-body solver, MuJoCo Warp (MJWarp)~\cite{mjwarp2025}, and an MPM solver, which exchange states and forces in every physics step.
+We use lagged proxy coupling, in which selected bodies, such as the robot feet and end-effectors, are represented as proxy colliders that take their pose and velocity from MjWarp.
+In each physics step, MjWarp first computes the body states under the contact wrenches from the previous MPM solution.
+MPM then advances the particles in contact with the proxy colliders and returns the contact wrench on each body, which MjWarp applies in the next physics step.
 
 \subsection{Reinforcement Learning on Granular Terrain}
 \label{sec:env_design}
@@ -37,14 +37,10 @@ For locomotion and object transport, we train one policy per terrain model with 
 \textbf{Tasks:}
 All three tasks require sustained interaction with terrain that flows or deforms (Fig.~\ref{fig:teaser}).
 In \textbf{locomotion}, the Unitree G1 humanoid tracks linear and angular velocity commands of its floating base on rough terrain, and we measure the success rate and the velocity tracking error.
-In \textbf{object transport}, the robot pulls a rigid object with a mass of up to $15\mathrm{~kg}$ at a commanded velocity, and we measure the success rate and the tether tension.
+In \textbf{object transport}, the robot pulls an object with a mass of up to $15\mathrm{~kg}$ at a commanded velocity, and we measure the success rate and the tether tension.
 The object is attached to the pelvis link by a tether, which we simulate as a virtual spring-damper force.
-% \revision{
-%     In \textbf{soil manipulation}, the command gives the start and end of a trench in a $56\times70$~cm sand bed. 
-%     A Franka Panda must use its rounded tool to cut the trench and pile the displaced sand near the endpoint.
-% }
-In \textbf{soil manipulation}, a Franka Panda uses a rounded tool to shape a $56\times70$~cm sand bed toward a target surface.
-A target height map specifies the desired change from the initial surface, including where to remove sand and where to deposit it.
+In \textbf{soil manipulation}, a Franka Panda uses a rounded tool to shape a $56\times70$~cm sand bed into a target surface.
+A target height map specifies the desired change in sand height from the initial surface.
 
 \textbf{Physics solvers and terrain setup:}
 We use full MPM to evaluate three policies trained on rough terrain with three different contact solvers: MJWarp, resistive force theory (RFT)~\cite{gmloco}, and MPM.

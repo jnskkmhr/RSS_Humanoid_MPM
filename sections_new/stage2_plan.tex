@@ -1,7 +1,10 @@
 % !TEX root = ../paper_new.tex
 \section{Stage 2 Extension Plan}
 \label{sec:stage2}
-To complete hypotheses H1 and H3 by Stage 2, we will execute three milestones.
+H1 is partly supported in simulation, where the MPM policy follows a lateral velocity command more closely on soft material and transports heavier objects than the RFT and MJWarp policies.
+H2 is supported, since streaming MPM bounds the compute cost and memory usage and preserves the foot forces and terrain deformation of full MPM.
+H3 remains open, since the MPM policy walks zero-shot on the granular testbed but shows a consistent advantage only on flat ground.
+To complete H1 and H3 in Stage~2, we will execute three milestones.
 
 \textbf{Validation of MPM (H1):}
 % MPM is an established model of granular media~\cite{sand,daviet2026mixedmpm}.
@@ -17,7 +20,7 @@ This answers whether MPM is a valid representation of granular media.
 % For target shapes held out from training, we will measure the mean absolute height error between the final and target surfaces over the shaping area.
 % For physical fidelity, we will compare the surface deformation produced by the same stroke in each model and on real sand.
 We will test whether the sand deformation simulated by MPM benefits policy learning in soil manipulation.
-This test compares a policy trained in streaming MPM against a policy trained in a deformable height-field model under matched observations and rewards.
+This test compares a policy trained in MPM against a policy trained in a deformable height-field model under matched observations and rewards.
 Both policies then shape flat and previously disturbed sand fields toward a specific profile unseen in training.
 The metric is the mean absolute height error between the final surface and the target profile over the shaping area.
 
