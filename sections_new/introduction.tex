@@ -1,6 +1,6 @@
 % !TEX root = ../paper_new.tex
 \section{Introduction}
-Field applications such as search and rescue and planetary exploration require robots operate on sandy, dusty, and rough terrain, including dunes and craters.
+Field applications such as search and rescue and planetary exploration require robots to operate on sandy, dusty, and rough terrain, including dunes and craters.
 Recent progress in fast and accurate physics simulation~\cite{makoviychuk2021isaacgym,mittal2025isaaclab} has unlocked the potential of reinforcement learning (RL) for learning complex maneuvers such as dancing and backflips.
 However, practically useful tasks such as reliable locomotion and manipulation on granular terrain have not been fully explored.
 
@@ -14,7 +14,7 @@ Policy training on particle simulation with the thousands of parallel environmen
 It is also unclear whether RL needs this fidelity.
 Policies trained with rigid contact have transferred to mountain trails~\cite{miki2022perceptive}, and policies trained with reduced-order soft contact models have transferred to beach sand~\cite{choi}.
 Neither model represents the material that the robot displaces or the deformation that it leaves in the terrain.
-MPM represents both explicitly, so it captures granular flow, plastic deformation, and the inertial force of moving material with single physics model.
+MPM represents both explicitly, so it captures granular flow, plastic deformation, and the inertial force of moving material with a single physics model.
 Whether this yields better policies, and if so when, remains an open question.
 
 In this work, we introduce streaming MPM, which is built upon mixed MPM~\cite{daviet2026mixedmpm} and simulates only the terrain around the target bodies to scale to large terrains.
@@ -28,11 +28,11 @@ With this framework, we test three hypotheses on humanoid rough-terrain walking,
 \noindent \textbf{H1: MPM well represents granular material physics and benefits policy learning by simulating granular flow and plastic deformation.}
 MPM accurately captures the deformation of granular media and matches the reaction forces reported in the literature.
 % A rigid contact model keeps the ground undeformed, and a reduced-order model simulates body penetration but keeps the sand around it in place.
-Rigid contact and reduced-order models do not simulate granular flow and plastic deformation, thus a policy trained with MPM learns better in tasks such as locomotion on flowable slopes, soil manipulation, and object transport.
+Rigid contact and reduced-order models do not simulate granular flow and plastic deformation, and thus a policy trained with MPM learns better in tasks such as locomotion on flowable slopes, soil manipulation, and object transport.
 % We test this hypothesis in humanoid walking, object transport, and soil manipulation.
 
 \noindent \textbf{H2: Streaming makes MPM tractable for policy learning.}
-Streaming bounds the compute and memory cost of MPM as the terrain and the number of environments grow, and preserves simulation fidelity of full MPM.
+Streaming bounds the compute and memory cost of MPM as the terrain and the number of environments grow, and preserves the simulation fidelity of full MPM.
 
 \noindent \textbf{H3: MPM enables zero-shot sim-to-real transfer.}
 On real granular media, the MPM policy tracks the velocity command more closely and climbs steeper angles on flowable slopes, shapes sand closer to a target surface, and transports heavier objects than policies trained without MPM.
@@ -69,7 +69,7 @@ Stage~2 completes H1 and H3 with soil manipulation, the validation of MPM, and h
     \vspace{-5mm}
     \caption{
         \textbf{Robot learning in particle simulation.}
-        The three tasks (left) use coupled granular and rigid-body solvers (center). The Task~3 (soil manipulation) inset shows measured height change after one simulated trial. Blue marks the trench and orange marks the ridge. Walking policies transfer zero-shot to hardware (right).
+        The three tasks (left) use coupled granular and rigid-body solvers (center). The Task~3 (soil manipulation) inset shows the measured height change after one simulated trial. Blue marks the trench and orange marks the ridge. Walking policies transfer zero-shot to hardware (right).
     }
     \label{fig:teaser}
     \vspace{-3mm}

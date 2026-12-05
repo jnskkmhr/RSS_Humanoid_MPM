@@ -34,7 +34,7 @@ In Stage~2, we will add hardware experiments on deep sand, which ultimately deci
 \textbf{Under a lateral command, the MPM policy follows the commanded velocity more closely than the RFT policy, and the gap is widest on soft material.}
 In forward walking, the RFT and MPM policies succeed in every trial on slopes up to $25^\circ$ and on every material, whereas the MJWarp policy fails in every trial from $25^\circ$ and on the two softest materials (Fig.~\ref{fig:h1}, Task1 left).
 Under a lateral command, however, the velocity error of the MPM policy is 3.1 times lower than that of the RFT policy on the softest sand, and this gap is widest on the two softest sands (Fig.~\ref{fig:h1}, Task1 left).
-On the softest sand, the stance foot from the RFT policy moves 2.3 times faster than that of the MPM policy, and its foot on the side of travel rolls edge-down (Fig.~\ref{fig:h1}, Task1 right).
+On the softest sand, the stance foot of the RFT policy moves 2.3 times faster than that of the MPM policy, and its foot on the side of travel rolls edge-down (Fig.~\ref{fig:h1}, Task1 right).
 Therefore, MPM brings little benefit in forward walking, where RFT is sufficient, and it matters in lateral walking, which is a more challenging task than forward walking.
 
 \subsubsection*{Task2: Whole-Body Object Transport}
@@ -55,7 +55,7 @@ At 15~kg, where only the MPM policy moves the object, the peak forward force on 
 
 \subsubsection*{Task3: Soil Manipulation}
 \textbf{The Franka policy learned to cut a trench and form a ridge on forward strokes.}
-In an initial test on flat sand, the policy trained in streaming MPM received prescribed start and end points and completed all 12 forward strokes (four per heading). Each stroke spanned 4.5--5.0~cm and began within 8~mm of the tool tip in the horizontal plane. Across these trials, mean trench depth was 11.3~mm in the cut region and mean ridge height was 4.8~mm in the deposit region. The inset in Fig.~\ref{fig:teaser} shows the deformation after one straight stroke.
+In an initial test on flat sand, the policy trained in streaming MPM received prescribed start and end points and completed all 12 forward strokes (four per heading). Each stroke spanned 4.5--5.0~cm and began within 8~mm of the tool tip in the horizontal plane. Across these trials, the mean trench depth was 11.3~mm in the cut region and the mean ridge height was 4.8~mm in the deposit region. The inset in Fig.~\ref{fig:teaser} shows the deformation after one straight stroke.
 
 % \subsubsection{Physics Accuracy of MPM}
 % \junnosuke{We probably need to cut this section as we do not have benefitial details coming from this analysis.}
@@ -110,7 +110,7 @@ In an initial test on flat sand, the policy trained in streaming MPM received pr
 \subsection{H2: Cost and Fidelity of Streaming MPM}
 \label{sec:h2}
 \subsubsection{Compute Efficiency of Streaming MPM}
-We drive a rigid box ($0.2\times0.2\times0.1$~m, 10~kg) along prescribed trajectories and compare the simulation cost of streaming MPM with full MPM on one RTX~5090.
+We drive a rigid box ($0.2\times0.2\times0.1$~m, 10~kg) along prescribed trajectories and compare the simulation cost of streaming MPM with that of full MPM on one RTX~5090.
 % \junnosuke{TODO: unify resource to L40}
 
 \textbf{Streaming MPM bounds the compute cost and memory usage as the terrain grows.}
@@ -141,7 +141,7 @@ Thus, streaming MPM is effective not only on large terrain but also in a bounded
 % \end{figure}
 
 \subsubsection{Simulation Fidelity with the Tile Cache}
-We evaluate the simulation fidelity of streaming MPM against full MPM with a Unitree G1 Humanoid following each of four paths (circle, spiral, S-shape, and lemniscate) at 0.3~m/s (Fig.~\ref{fig:t1_streaming}, right).
+We evaluate the simulation fidelity of streaming MPM against full MPM with a Unitree G1 humanoid following each of four paths (circle, spiral, S-shape, and lemniscate) at 0.3~m/s (Fig.~\ref{fig:t1_streaming}, right).
 The robot walks each path twice over the same ground, and we repeat each run three times.
 Fig.~\ref{fig:t1_streaming}g shows the magnitude of the force on the feet in the world frame, summed over both feet, as a one-second moving average, and phase 0.5 marks the start of the second pass.
 The horizontal force magnitudes with streaming MPM are within 9\% of full MPM on the first pass and within 2\% on the second.
@@ -150,7 +150,6 @@ The cache also preserves the terrain deformation.
 When the robot walks the same path again, its feet sink less, by 30\% in full MPM and by 25\% with streaming.
 The foot sinkage and the track depth stay within 2~cm of full MPM.
 These results support H2.
-Streaming bounds the compute and memory cost of MPM, and it keeps the gait, the foot forces, and the terrain deformation close to full MPM.
 % We also drag a rigid box for two laps along the same closed path in full MPM and in streaming MPM with and without the tile cache, and repeat each run three times.
 % With the cache, the drag force on the revisited track drops to 0.58 of its value on fresh terrain, against 0.50 in full MPM, whereas without the cache the force does not drop.
 % The track that the box leaves after the first lap is within 0.5~cm of its depth in full MPM.
@@ -159,7 +158,7 @@ Streaming bounds the compute and memory cost of MPM, and it keeps the gait, the 
 
 \subsection{H3: Hardware Transfer}
 \label{sec:hardware}
-We deploy MPM and baseline policies on a Unitree G1 humanoid, where each policy outputs joint position targets at 50~Hz which is tracked by the low-level PD controller.
+We deploy MPM and baseline policies on a Unitree G1 humanoid, where each policy outputs joint position targets at 50~Hz, which are tracked by the low-level PD controller.
 The testbed is 3~m long and filled with regolith simulant to a depth of 12~cm, and a tiltable trailer sets its slope angle (Fig.~\ref{fig:teaser}, top right).
 All policies traverse the flat testbed and slopes of $10^\circ$ and $20^\circ$ (Fig.~\ref{fig:hw_slopes}).
 % The hardware results agree with the simulation on flat ground, where the MPM policy tracks the linear velocity command most closely, followed by the RFT policy and then the MJWarp policy (Table~\ref{tab:hw_tracking}).

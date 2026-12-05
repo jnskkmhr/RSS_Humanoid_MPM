@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import PatchCollection
 from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, Rectangle
+from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
 from PIL import Image
 
 HERE = Path(__file__).parent
@@ -61,6 +61,7 @@ FS = 6.8  # label font size [pt]
 FS_SMALL = 6.2
 FS_BOX = 8.0  # box titles
 FS_TITLE = 9.6  # frame titles
+BALLOON_TITLE = "Target profile"  # title of the balloon in the soil manipulation picture
 
 fig = plt.figure(figsize=(W * CM, H * CM))
 ax = fig.add_axes([0, 0, 1, 1])
@@ -203,9 +204,25 @@ tasks = [
 for k, (name, label) in enumerate(tasks):
     photo(name, TX, IMG_TOP - (k + 1) * TH - k * TGAP, TW, TH, label)
 
-# Measured surface height change in the first straight-ahead policy trial.
+# Measured surface height change in the first straight-ahead policy trial, in a balloon that points at the stroke
+# on the bed.
 manip_y = IMG_TOP - 3 * TH - 2 * TGAP
-stroke_ax = ax.inset_axes([TX + 0.07, manip_y + 0.07, 1.12, 0.96], transform=ax.transData, zorder=7)
+PAD, TITLE_H = 0.06, 0.25
+MAP_W, MAP_H = 1.08, 1.08 * 0.96 / 1.12
+BX, BY = TX + 0.08, manip_y + 0.08
+BWID, BHGT = 1.29 + 2 * PAD, MAP_H + TITLE_H + 2 * PAD  # as wide as the title (1.29 cm)
+tip = (TX + 0.585 * TW, manip_y + 0.257 * TH)  # left edge of the stroke on the bed
+ty = BY + 0.42 * BHGT  # height at which the tail leaves the balloon
+ax.add_patch(
+    Polygon(
+        [(BX + BWID, ty + 0.09), tip, (BX + BWID, ty - 0.09)],
+        closed=False, facecolor="white", edgecolor=LINE, linewidth=0.7, joinstyle="miter", zorder=6.4,
+    )
+)
+box(BX, BY, BWID, BHGT, fc="white", ec=LINE, lw=0.7, r=0.07, z=6.5)
+ax.plot([BX + BWID] * 2, [ty - 0.075, ty + 0.075], color="white", lw=1.4, solid_capstyle="butt", zorder=6.6)
+text(BX + BWID / 2, BY + BHGT - PAD - TITLE_H / 2 + 0.02, BALLOON_TITLE, size=FS_SMALL, weight="bold")
+stroke_ax = ax.inset_axes([BX + (BWID - MAP_W) / 2, BY + PAD, MAP_W, MAP_H], transform=ax.transData, zorder=7)
 with np.load(HERE / "franka_policy_strokes.npz", allow_pickle=False) as trials:
     forward = list(trials["headings"]).index("east")
     x, y = trials["x_mm"], trials["y_mm"]
@@ -217,7 +234,7 @@ with np.load(HERE / "franka_policy_strokes.npz", allow_pickle=False) as trials:
     )
 stroke_ax.set(xlim=(456.25, 613.75), ylim=(-72.5, 62.5), aspect="equal", xticks=[], yticks=[])
 for spine in stroke_ax.spines.values():
-    spine.set(color="white", linewidth=0.75)
+    spine.set(color="#77716a", linewidth=0.45)
 
 # ============================================================================= streaming MPM
 SX0, SX1 = 3.45, 12.70
@@ -379,8 +396,8 @@ text(CX0 + P / 2, Y_CAP, "Adaptive activation", weight="bold")
 # ============================================================================= particle solver, coupling, robot
 BW = 1.95
 MX = 3.60
-RX, RY, RW, RH = 8.42, 0.30, 1.85, 2.50
-MPM_Y, MPM_H = 0.60, RY + RH - 0.60  # its top is level with the robot box
+RX, RY, RW, RH = 8.42, 0.25, 1.85, 2.39  # the top leaves room for the label above the box
+MPM_Y, MPM_H = 0.50, RY + RH - 0.50  # its top is level with the robot box
 box(MX, MPM_Y, BW, MPM_H, fc=PANEL)
 text(MX + BW / 2, MPM_Y + MPM_H - 0.19, "MPM", size=FS_BOX, weight="bold", color=LINE)
 arrow((MX + 0.76 * BW, SY0), (MX + 0.76 * BW, MPM_Y + MPM_H + 0.02), color=LINE, lw=1.0)  # right of the label above the box
@@ -410,14 +427,14 @@ kx = (MX + BW + RX) / 2
 text(kx, yk + 1.13, r"$q_{\mathrm{proxy}}$", size=8.5, color=DESTINATION)
 text(kx, yk - 1.13, r"$f_{\mathrm{contact}}$", size=8.5, color=SOURCE)
 text(kx, yk, "Solver\ncoupling", size=FS_BOX, weight="bold", color=LINE, linespacing=1.0)
-text(MX + 0.04, MPM_Y + MPM_H + 0.095, "Destination", size=6.0, color=DESTINATION, ha="left", weight="bold")
-text(RX + RW / 2, RY + RH + 0.095, "Source", size=6.0, color=SOURCE, weight="bold")
+text(MX + 0.04, (MPM_Y + MPM_H + SY0) / 2, "Destination", size=6.0, color=DESTINATION, ha="left", weight="bold")
+text(RX + RW / 2, (RY + RH + SY0) / 2, "Source", size=6.0, color=SOURCE, weight="bold")
 
 # robot (figures/overview_robot.png, rendered by figures/overview_robot.py)
 robot_box = box(RX, RY, RW, RH, fc="white")
 robot_image = Image.open(HERE / "overview_robot.png").convert("RGB")
 robot_h = RW * robot_image.size[1] / robot_image.size[0]
-shown = ax.imshow(np.asarray(robot_image), extent=(RX, RX + RW, RY, RY + robot_h), zorder=2, interpolation="antialiased")
+shown = ax.imshow(np.asarray(robot_image), extent=(RX, RX + RW, RY - 0.06, RY - 0.06 + robot_h), zorder=2, interpolation="antialiased")
 shown.set_clip_path(robot_box)
 ax.set_xlim(0, W)
 ax.set_ylim(0, H)
@@ -439,8 +456,8 @@ text(NX, ACTOR_Y + NR_ + 0.20, "RL", size=FS_BOX, weight="bold", color=LINE)
 # ============================================================================= zero-shot transfer
 ZX, ZW = ZERO_X0 + 0.15, ZERO_X1 - ZERO_X0 - 0.30
 DUNE_H = 2.14
-photo("dune_field.jpg", ZX, 0.25, ZW, DUNE_H, "Outdoor dune field (planned)")
-photo("teaser_hw.jpg", ZX, 0.25 + DUNE_H + TGAP, ZW, 6.23 - (0.25 + DUNE_H + TGAP), "Hardware on granular slope")
+photo("dune_field.jpg", ZX, 0.25, ZW, DUNE_H, "Stage 2: Outdoor dune field")
+photo("teaser_hw.jpg", ZX, 0.25 + DUNE_H + TGAP, ZW, 6.23 - (0.25 + DUNE_H + TGAP), "Stage 1: Indoor granular slope (0\u00b0~20\u00b0)")
 
 # ----------------------------------------------------------------------------- output
 out = Path(__file__).with_suffix(".pdf")
